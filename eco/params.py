@@ -1,0 +1,77 @@
+"""Every dial in the model. PUBLISHED = taken from a source, GUESS = to be calibrated."""
+from dataclasses import dataclass
+
+
+@dataclass
+class Params:
+    # --- simulation ---
+    citizens: int = 100_000
+    seed: int = 0
+    banks: int = 20
+
+    # --- reserve bank ---
+    repo: float = 0.055            # PUBLISHED: RBI repo rate before December 2026
+    msf_gap: float = 0.0025        # PUBLISHED: emergency lending rate = repo + 0.25 points
+    sdf_gap: float = 0.0025        # PUBLISHED: deposit facility rate = repo - 0.25 points
+    crr: float = 0.03              # PUBLISHED: cash reserve ratio
+    inflation_trend: float = 0.04  # wages and public spending drift at the inflation target
+
+    # --- government ---
+    income_tax: float = 0.05       # GUESS
+    sales_tax: float = 0.10        # GUESS
+    profit_tax: float = 0.25       # GUESS
+    public_spending: float = 0.15  # GUESS: first value; calibration then sets it
+    stabiliser: float = 4.0        # GUESS: rise in public spending per point of extra unemployment
+    transfer: float = 1000.0       # GUESS: rupees a month to the poorest 20% of households
+    bond_margin: float = 0.007     # GUESS: bond rate over repo
+
+    # --- banks ---
+    capital_start: float = 0.177   # PUBLISHED: capital ratio, March 2026
+    capital_min: float = 0.09      # PUBLISHED: regulatory minimum
+    home_margin: float = 0.025     # GUESS
+    personal_margin: float = 0.09  # GUESS
+    firm_margin: float = 0.03      # GUESS
+    deposit_share: float = 0.5     # GUESS: deposit rate as a share of repo
+    floating_share: float = 0.6    # GUESS: home loans whose rate follows the repo rate
+    rate_lag: int = 3              # GUESS: months before a repo change reaches floating loans
+    lgd_home: float = 0.35         # GUESS: loss when a home loan defaults
+    lgd_personal: float = 0.75     # GUESS
+    lgd_firm: float = 0.65         # GUESS
+    bank_cost: float = 0.015       # GUESS: yearly running cost, share of loans
+    interbank_links: int = 5       # GUESS
+    interbank_size: float = 0.20   # GUESS: total lent to other banks, share of capital
+
+    # --- households ---
+    debt_to_gdp: float = 0.455     # PUBLISHED: household debt, RBI June 2026 report
+    personal_share: float = 0.584  # PUBLISHED: non-housing share of household debt
+    unemployment: float = 0.047    # PUBLISHED: November 2026
+    skill_spread: float = 0.75     # GUESS: spread of log earnings
+    basic_needs: float = 1500.0    # GUESS: rupees per person per month
+    mpc_poor: float = 0.95         # GUESS: spent from each extra rupee, poorest
+    mpc_rich: float = 0.50         # GUESS: same, richest
+    bad_loans: float = 0.018       # PUBLISHED: gross bad loans, all bank lending, March 2026
+    self_risk: float = 0.35        # GUESS: ups and downs of self-employed income
+    hardship_cost: float = 0.6     # GUESS: extra cost during a hard spell, share of income
+    hardship_months: float = 8.0   # GUESS: average length of a hard spell
+    borrower_buffer: float = 0.4   # GUESS: borrowers' savings target against everyone else's
+    emi_limit: float = 0.50        # GUESS: largest total EMI, share of income
+    miss_npa: int = 3              # missed EMIs before a loan counts as bad (90 days)
+    miss_writeoff: int = 12        # GUESS: missed EMIs before the loss is booked
+    home_term: int = 240           # months
+    personal_term: int = 60        # months
+    home_holders: float = 0.12     # GUESS: share of households with a home loan
+    personal_holders: float = 0.35 # GUESS
+
+    # --- firms ---
+    markup: float = 0.15           # GUESS
+    reprice: float = 0.20          # GUESS: share of firms changing price each month
+    separation: float = 0.02       # GUESS: jobs that end each month
+    stock_months: float = 1.0      # GUESS: target stock, months of sales
+    size_tail: float = 1.1         # GUESS: firm size inequality
+    wage_slope: float = 0.5        # GUESS: extra yearly wage growth per point of job market tightness
+
+    # --- networks ---
+    social_links: int = 12         # GUESS
+    social_weight: float = 0.2     # GUESS: influence of neighbours on confidence
+    caution: float = 0.5           # GUESS: extra savings wanted when confidence is lost
+    shops: int = 3                 # GUESS: firms each household buys from
