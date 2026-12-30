@@ -42,7 +42,9 @@ Each step has a report in [docs/reports](docs/reports).
 
 ## See it
 
-Open [web/index.html](web/index.html) in a browser after downloading the repository. Nothing to install.
+**[jaibadani.github.io/eco-simulator](https://jaibadani.github.io/eco-simulator/)**
+
+The site is published from the `gh-pages` branch, which holds a copy of `web/`.
 
 ![The website](results/website.png)
 
