@@ -23,7 +23,7 @@ Average over years 2 and 3, 24 paired worlds, repo rate at 5.5%. Changes are aga
 
 | Rule | Approved | Fintech loans | Losses per rupee lent | Households missing any EMI |
 | --- | --- | --- | --- | --- |
-| Score of 700 or more | 71% | | 0.60% | |
+| Score of 700 or more | 71% | Baseline | 0.60% | Baseline |
 | Score of 620 or more | 75% | +2.6% | 0.68% | +1.2% (±0.4) |
 | Everyone who passes the basic checks | 100% | +13.4% | 1.09% | +7.9% (±0.3) |
 | Trained model | 76% | +4.2% | 0.37% | -3.6% (±0.3) |
