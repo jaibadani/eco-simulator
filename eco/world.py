@@ -6,6 +6,7 @@ customers of different banks also move bank reserves. `audit()` checks all of it
 import copy
 import numpy as np
 from .params import Params
+from . import households  # hook: households
 
 
 def emi(balance, yearly_rate, months):
@@ -33,6 +34,7 @@ class World:
         # citizens -> households (family graph)
         self.size = np.clip(1 + g.binomial(7, 3 / 7, H), 1, 8)
         workers = np.clip(g.binomial(self.size, 0.42), 1, None)
+        if p.people: workers = households.spare_slots(self, workers)  # hook: households
         self.w_house = np.repeat(np.arange(H), workers)
         self.W = W = len(self.w_house)
         family = g.normal(0, 1, H)[self.w_house]
@@ -47,6 +49,7 @@ class World:
         self.job[g.random(W) < 0.5] = -2
         self.job[g.random(W) < p.unemployment] = -1
         self.informal_weight = self.skill * (self.job == -2)
+        if p.people: households.build(self)  # hook: households
 
         # shopping, banking and social graphs
         self.shop = g.choice(F, (H, p.shops), p=self.weight)
@@ -206,6 +209,7 @@ class World:
         """Run a calm world, nudging four dials until it matches three published figures:
         unemployment, household debt and bad loans. After this the dials never move again."""
         p = self.p
+        self.clock = False  # hook: households
         for m in range(months):
             r = self.step()
             if m >= months - 24: continue                   # last two years: hands off
@@ -216,6 +220,7 @@ class World:
             self.credit_pace += 0.03 * pull * ((p.debt_to_gdp / r["household_debt"]) ** 2 - self.credit_pace)
             self.hardship_chance *= 1 + 0.05 * pull * np.clip(1 - r["bad_loans"] / p.bad_loans, -1, 1)
             self.hardship_chance = min(self.hardship_chance, 0.05)
+        self.clock = True  # hook: households
         return self
 
     # -------------------------------------------------------------- one month
@@ -239,11 +244,14 @@ class World:
         self.repo_path.append(repo)
         late = self.repo_path[max(len(self.repo_path) - 1 - p.rate_lag, 0)]
         old = p.repo
+        old_rate = self.home_rate  # hook: households
         if "emi" in channels:
             self.home_rate = np.where(self.floating, late + p.home_margin, self.home_rate)
         firm_rate = (late if "firms" in channels else old) + p.firm_margin
         lend_repo = repo if "credit" in channels else old
         money_repo = repo if "money" in channels else old
+
+        households.start_month(self, old_rate)  # hook: households
 
         # 3. firms plan output, fire, hire, produce
         self.job[(self.job >= 0) & (u_quit < p.separation)] = -1
@@ -275,13 +283,16 @@ class World:
         # job market slack: goes negative when firms cannot fill their openings
         have = made
         self.slack = unemployed - np.maximum(goal - have, 0).sum() / self.skill.sum()
+        if p.people: unemployed, self.slack = households.jobless(self, goal, have)  # hook: households
 
         # 4. wages (borrowing if short of cash), income tax, transfers
         bill = made * self.wage_index
+        if p.min_wage > 0: extra_pay, extra_bill = households.firm_topup(self, made); bill = bill + extra_bill  # hook: households
         loan = np.maximum(bill * 1.01 - self.f_dep, 0) * (bill > 0)
         self.f_loan += loan; self.f_dep += loan
         self.pay_f(-bill)
         pay = np.bincount(self.w_house[on], self.skill[on] * self.wage_index, H)
+        if p.min_wage > 0: pay = pay + extra_pay  # hook: households
         tax = p.income_tax * pay
         self.pay_h(pay - tax); self.gov_cash += tax.sum()
         poor = self.income <= np.quantile(self.income, 0.2)
@@ -303,6 +314,7 @@ class World:
             due = np.where(bal > 0, emi(bal, rate, left), 0)
             ok = (bal > 0) & (self.dep - needs >= due)
             cost = bal * rate / 12
+            if p.emi_holiday > 0: due, ok = households.holiday(self, due, ok, bal, left, miss)  # hook: households
             late_now = (bal > 0) & ~ok
             grow = late_now & (miss < p.miss_npa)           # unpaid interest is added to the loan
             self.dep -= due * ok
@@ -348,6 +360,7 @@ class World:
 
         # 5c. spending: habit, part of any surprise income, and savings above the target
         target = np.where(paid_emi > 0, p.borrower_buffer, 1) * self.buffer * self.income * (1 + p.caution * (1 - self.confidence))
+        if p.save_target != 1 or p.rate_saving: target = households.savings_target(self, target, money_repo)  # hook: households
         usual = self.income + self.mpc * (income - self.income) - paid_emi
         spend = usual + (self.dep - new_home - new_pers - new_fin - target) / 24 + new_pers + new_fin
         cash = self.dep - new_home
@@ -415,6 +428,7 @@ class World:
         change = u_price < p.reprice
         gap = np.clip(self.stock / np.maximum(p.stock_months * self.sales, 1), 0.5, 1.5) - 1
         self.price[change] = (self.wage_index * (1 + p.markup) * (1 - p.price_reaction * gap))[change]
+        if p.min_wage > 0: self.price[change] *= self.hh_dearer[change]  # hook: households
         tight = np.clip(self.normal_slack - self.slack, -0.1, 0.1)
         self.wage_index *= 1 + (p.inflation_trend + p.wage_slope * tight) / 12
 
@@ -478,6 +492,7 @@ class World:
         n_missed = np.bincount(self.group, missed, 10); n_has = np.bincount(self.group, has, 10)
         for i in range(10):
             row[f"missed_g{i + 1}"] = n_missed[i]; row[f"borrowers_g{i + 1}"] = n_has[i]
+        if p.people: households.record(self, row, income, got + informal, missed, has, informal.sum(), level)  # hook: households
         self.history.append(row)
         self.t += 1
         return row

@@ -97,3 +97,25 @@ class Params:
     social_weight: float = 0.2     # GUESS: influence of neighbours on confidence
     caution: float = 0.5           # GUESS: extra savings wanted when confidence is lost
     shops: int = 3                 # GUESS: firms each household buys from
+
+    # --- feature/households (eco/households.py) ---
+    people: bool = False           # switch, set when the world is built: ages, births, deaths, working life, migration
+    participation: float = 0.593   # PUBLISHED: people aged 15+ who work or look for work, PLFS 2025, usual status (mospi.gov.in)
+    retire_age: float = 60         # GUESS: employees; the self-employed stop 7 years later
+    birth_rate: float = 18.4       # PUBLISHED: births per 1,000 people a year, SRS 2023 (censusindia.gov.in)
+    net_migration: float = 0.0     # people arriving, less people leaving, per 1,000 a year
+    farm_exit: float = 0.01        # GUESS: farmers a year who leave to look for a job, at the starting pay gap
+    gig_fallback: float = 0.0      # monthly share of the long-term jobless who turn to small self-employed work
+    graduates: float = 0.20        # GUESS: share of new workers with a degree
+    skill_loss: float = 0.005      # GUESS: skill lost in each month without work
+    training: float = 0.0          # share of the jobless trained each month, paid by the government
+    training_cost: float = 15000.0 # GUESS: rupees per person trained
+    training_gain: float = 0.10    # GUESS: higher skill after training
+    pension: float = 0.0           # rupees a month to each person aged 60 or more, at the world's first-month wages; rises with wages
+    min_wage: float = 0.0          # rupees a month, at the world's first-month wages; rises with wages; 0 means none
+    min_wage_reach: float = 0.6    # GUESS: share of workers whose employer obeys it
+    min_wage_job_loss: float = 0.02 # GUESS: extra monthly chance of losing the job when the law doubles its cost
+    save_target: float = 1.0       # 1.2 means households want 20% more in the bank
+    rate_saving: float = 0.0       # rise in that target for each point on the repo rate, 0.05 = 5%
+    emi_extend: float = 0.0        # share of home loans that get longer, instead of a higher EMI, when rates rise
+    emi_holiday: float = 0.0       # share of up-to-date bank borrowers whose EMIs are paused this month
