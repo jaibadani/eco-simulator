@@ -15,6 +15,7 @@ from dataclasses import dataclass, fields
 import numpy as np
 from .params import Params
 from .full import AGEING, FULL, MONTHS
+from .growth import trend_now
 from .world import World
 
 MOSPI, RBI = "https://www.mospi.gov.in/uploads/", "https://www.rbi.org.in/scripts/"
@@ -45,6 +46,16 @@ def near(x): return round(x * 0.9, 4), round(x * 1.1, 4)
 
 # Ranges come from the published figures, not from Eco's: the spread between them where there are
 # several, otherwise 10% either side of the one figure.
+MPR = "https://www.fidcindia.org.in/wp-content/uploads/2025/04/RBI-MONETARY-POLICY-REPORT-APRIL-2025.pdf"
+NIPFP = "https://nipfp.org.in/publications/working-papers/1685"
+NAS = "https://static.pib.gov.in/WriteReadData/specificdocs/documents/2026/feb/doc2026227806401.pdf"
+DEBT = "https://www.rbi.org.in/Scripts/PublicationsView.aspx?id=24065"
+CONSUMER = "https://www.mospi.gov.in/sites/default/files/press_release/HCES_Press_Note_2023-24_27122024_rev.pdf"
+
+
+def third(x): return tuple(sorted((x * 2 / 3, x * 4 / 3)))      # one published model figure: a third either side
+
+
 TARGETS = [
     # --- the calm world ---
     Target("unemployment", "Unemployment", "%", 4.7, 5.5, "TUNED", PLFS_MONTH, "monthly figures, May to November 2026"),
@@ -55,9 +66,9 @@ TARGETS = [
     Target("loan_rate", "Average rate on existing bank loans", "%", *near(9.06), "TUNED", RATES, "October 2026, repo rate 5.5%"),
     Target("bank_loans", "Bank loans, share of GDP", "%", *near(63.7), "TEST", BANKING, "Rs 220.7 lakh crore over GDP of Rs 346.36 lakh crore"),
     Target("bank_deposits", "Bank deposits, share of GDP", "%", *near(77.6), "TEST", BANKING, "Rs 268.8 lakh crore over the same GDP"),
-    Target("consumption", "Household spending, share of GDP", "%", *near(56.7), "TEST", GDP, "2025-26"),
-    Target("public", "Government spending, share of GDP", "%", *near(10.7), "TEST", GDP, "2025-26 government consumption; Eco's dial also covers public works"),
-    Target("investment", "Investment and new homes, share of GDP", "%", *near(31.9), "TEST", GDP, "2025-26 fixed investment, public works included"),
+    Target("consumption", "Household spending, share of GDP", "%", *near(56.7), "TUNED", GDP, "2025-26"),
+    Target("public", "Government spending, share of GDP", "%", *near(10.7), "INPUT", GDP, "2025-26 government consumption; Eco's dial also covers public works"),
+    Target("investment", "Investment and new homes, share of GDP", "%", *near(31.9), "INPUT", GDP, "2025-26 fixed investment, public works included"),
     Target("saving", "Household net financial saving, share of GDP", "%", 5.8, 7.0, "TEST", SAVING, "share of national income, 2023-24 and 2024-25; Eco has no real growth, which lowers it"),
     Target("gini", "Income inequality (Gini, 0 to 100)", "", 39.5, 52.8, "TEST", INCOME, "four surveys, 2013-14 to 2022-23"),
     Target("poorest_fifth", "Income share of the poorest fifth", "%", 3.3, 6.7, "TEST", INCOME, "same surveys"),
@@ -73,6 +84,20 @@ TARGETS = [
     Target("shock_growth", "Lowest yearly growth after a 1-point rise", "points", -0.40, -0.35, "TEST", KAPUR, "moves a little with wage_slope"),
     Target("shock_growth_when", "Quarter of lowest growth", "", 2, 4, "TEST", KAPUR),
     Target("shock_inflation", "Lowest yearly inflation after the same rise", "points", -0.25, -0.15, "TUNED", KAPUR, "the RBI's 2023 model gives -0.20 for consumer prices: " + QPM),
+    Target("oil_growth", "Oil 10% dearer: growth in the first year", "points", *third(-0.15), "TEST", MPR),
+    Target("oil_inflation", "Oil 10% dearer: inflation in the first year", "points", *third(0.30), "TEST", MPR),
+    Target("rupee_growth", "Rupee 5% weaker: growth in the first year", "points", *third(0.25), "TEST", MPR),
+    Target("rupee_inflation", "Rupee 5% weaker: inflation in the first year", "points", *third(0.35), "TEST", MPR),
+    Target("world_growth", "World growth 1 point lower: growth in the first year", "points", *third(-0.30), "TEST", MPR),
+    Target("world_inflation", "World growth 1 point lower: inflation in the first year", "points", *third(-0.15), "TEST", MPR),
+    Target("multiplier_works", "Output per rupee of public building, first year", "rupees", *third(2.45), "TEST", NIPFP),
+    Target("multiplier_services", "Output per rupee of other public spending, first year", "rupees", *third(0.99), "TEST", NIPFP),
+    Target("multiplier_transfers", "Output per rupee paid to households, first year", "rupees", *third(0.98), "TEST", NIPFP),
+    Target("wages", "Employees' pay, share of GDP", "%", *near(33.2), "TUNED", NAS, "2024-25; sets the markup"),
+    Target("gov_debt", "Government debt, share of GDP", "%", *near(81.85), "TEST", DEBT, "centre and states, 2025-26 budget estimates"),
+    Target("firm_saving", "Saving by companies, share of GDP", "%", *near(10.1), "TEST", NAS, "2024-25, non-financial companies"),
+    Target("home_saving", "All saving by households, share of GDP", "%", *near(21.7), "TEST", NAS, "2024-25, money and buildings"),
+    Target("spending_gini", "Inequality of household spending per person (Gini, 0 to 100)", "", 23.7, 31.4, "TEST", CONSUMER, "rural 2023-24 to urban 2022-23; all India is not given"),
     Target("shock_inflation_when", "Quarter of lowest inflation", "", 5, 6, "TEST", KAPUR),
 ]
 
@@ -140,11 +165,14 @@ def new_loan_rates(w):
 def calm_facts(base):
     """The calm world, measured over the 24 months after calibration ends."""
     w, out = base.branch(), {}
-    start = w.dep.sum() - (w.home + w.pers).sum()
+    wealth = lambda: w.dep.sum() + w.pol.outside.sum() - (w.home + w.pers).sum()
+    start = wealth()
     rows, flows, late_h, late_p = [], [], [], []
+    basket = np.zeros(w.H)                                   # a year of spending: surveys ask about the whole year for big purchases
     for _ in range(24):
         r = w.step(); rows.append(r)
-        level = r["price"] / (1 + w.p.markup)
+        if w.p.people and len(rows) > 12: basket += w.spent / w.trend if w.p.growth else w.spent
+        level = r["price"] / (1 + w.p.markup)             # rupees per real unit
         trade = r.get("exports", 0) - r.get("imports", 0)
         flows.append((r["spending"] * level, r["public"] * r["gdp"],
                       w.p.bank_cost / 12 * w.loans().sum() + trade * r["gdp"], r["gdp"]))
@@ -153,11 +181,15 @@ def calm_facts(base):
     for k in ("unemployment", "household_debt", "bad_loans", "capital"): out[k] = np.mean([r[k] for r in rows])
     eat, gov, other, gdp = np.sum(flows, 0)          # other: bank running costs and net trade
     out.update(consumption=eat / gdp, public=gov / gdp, investment=(gdp - eat - gov - other) / gdp,
-               saving=(w.dep.sum() - (w.home + w.pers).sum() - start) / gdp,
+               saving=(wealth() - start) / gdp,
                late_home=np.mean(late_h), late_personal=np.mean(late_p),
                bank_loans=w.loans().sum() / (gdp / 2), bank_deposits=w.deposits().sum() / (gdp / 2),
-               loan_rate=loan_rate(w), self_employed=(w.job == -2).sum() / (w.job != -1).sum(),
+               loan_rate=loan_rate(w), self_employed=(w.job == -2).sum() / ((w.job != -1) & (w.job != -3)).sum(),
                indebted=((w.home + w.pers) > 0).mean())
+    parts = lambda k: np.mean([r.get(k, np.nan) for r in rows])
+    built = (w.p.home_build and parts("share_homes")) or 0.0
+    out.update(wages=parts("share_wages"), gov_debt=parts("gov_debt"), firm_saving=parts("firm_saving"),
+               home_saving=out["saving"] + built, spending_gini=gini(basket / w.size, w.size) if w.p.people else np.nan)
     each = w.income / w.size                                 # per person, as in the income surveys
     out.update(gini=gini(each, w.size), poorest_fifth=share(each, w.size, 0, .2), richest_fifth=share(each, w.size, .8, 1))
     return {k: 100 * v for k, v in out.items()}
@@ -175,6 +207,33 @@ def cut_facts(base):
                 cut_new_loans=100 * (new - new_loan_rates(w)).mean() / 0.0125)
 
 
+RESPONSES = {                                                # name: lever changes, size against the published shock, sign kept
+    "oil": (dict(oil_price=0.3), 3), "rupee": (dict(rupee_shock=0.10), 2), "world": (dict(world_demand=-0.05), 5)}
+
+
+def respond(base):
+    """First-year effects of outside shocks and of public money. Shocks are larger than the published ones and
+    divided back, because small effects drown in luck."""
+    twin, out = base.branch(), {}
+    a = [twin.step() for _ in range(12)]
+    mean = lambda rows, k: np.mean([r[k] for r in rows])
+    for name, (levers, size) in RESPONSES.items():
+        w = base.branch()
+        for k, v in levers.items(): setattr(w.p, k, v)
+        b = [w.step() for _ in range(12)]
+        out[name + "_growth"] = 100 * (mean(b, "output") / mean(a, "output") - 1) / size
+        out[name + "_inflation"] = 100 * (mean(b, "cpi") / mean(a, "cpi") - 1) / size
+    poor = max(base.p.transfer_reach, 1e-9) * base.H
+    gift = 0.02 * base.gdp_smooth / poor / trend_now(base)
+    for name, levers in (("works", dict(public_works=0.02)), ("services", dict(extra_spending=0.02)),
+                         ("transfers", dict(transfer=base.p.transfer + gift))):
+        w = base.branch()
+        for k, v in levers.items(): setattr(w.p, k, v)
+        b = [w.step() for _ in range(12)]
+        out["multiplier_" + name] = (mean(b, "output") / mean(a, "output") - 1) / 0.02
+    return out
+
+
 def one(job):
     """All checks for one seed. A group that fails to run is reported, not hidden."""
     seed, citizens, path, calm, ageing, changes = job
@@ -184,7 +243,7 @@ def one(job):
     def fintech():
         w = World(Params(**{**dict(citizens=citizens, seed=seed), **changes, "fintech": True})).calibrate(calm, ageing)
         return dict(late_fintech=100 * np.mean([w.step()["fin_bad"] for _ in range(24)]))
-    for group in (lambda: calm_facts(base), lambda: cut_facts(base), fintech):
+    for group in (lambda: calm_facts(base), lambda: cut_facts(base), lambda: respond(base), fintech):
         try: out.update(group())
         except Exception as e: errors.append(f"seed {seed}: {type(e).__name__}: {e}")
     try: curves = shock(base, path)

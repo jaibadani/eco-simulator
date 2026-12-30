@@ -155,8 +155,15 @@ def _vacate(w, who):
     w.job[who] = -3; w.w_col[who] = -1; w.idle[who] = 0; w.came[who] = 0; w.trained[who] = False; w.scar[who] = 1
 
 
+def _start_chance(w):
+    """Share of new workers who set up on their own. In a growing world it holds the self-employed near `self_share`."""
+    p = w.p
+    if not p.growth: return p.self_share
+    return min(max(p.self_share + 8 * (p.self_share - (w.job == -2).sum() / max((w.job >= -2).sum(), 1)), 0), 1)
+
+
 def _start_work(w, slot, col, d, seek=None):
-    """People in `slot` begin working life: half set up on their own, half look for a job."""
+    """People in `slot` begin working life: some set up on their own, the rest look for a job."""
     w.w_col[slot] = col
     n = np.bincount(w.w_house, minlength=w.H)[w.w_house[slot]]
     home = (np.bincount(w.w_house, np.log(w.talent), w.H)[w.w_house[slot]] / n - w.hh_mu) / w.hh_sd
@@ -167,7 +174,7 @@ def _start_work(w, slot, col, d, seek=None):
     up = (edu < 2) & (u < (want - base) / (1 - base)); down = (edu == 2) & (u < (base - want) / base)
     w.talent[slot] = np.exp(w.hh_mu + w.hh_sd * z + GRADUATE_GAIN * up - GRADUATE_GAIN * down)
     w.edu[slot] = np.where(up, 2, np.where(down, 1, edu))
-    own = np.zeros(len(slot), bool) if seek else d["start"][slot] < 0.5
+    own = np.zeros(len(slot), bool) if seek else d["start"][slot] < _start_chance(w)
     w.job[slot] = np.where(own, -2, -1)
     w.w_sector[slot] = np.minimum(np.digitize(d["sector"][slot], np.cumsum(SELF / SELF.sum())), 4)
     w.idle[slot] = 0; w.came[slot] = 0; w.trained[slot] = False; w.scar[slot] = 1
@@ -345,7 +352,7 @@ def record(w, row, income, spent, missed, has, informal, level):
     row["unemployment"] = float(seek.sum() / on.sum())
     head = w.income / size
     # income classes, by income per person against the cost of basic needs
-    c = np.digitize(head / (p.basic_needs * level), CLASS_LINES)
+    c = np.digitize(head / (p.basic_needs * level * w.tech), CLASS_LINES)      # basic needs rise with average living standards
     people = np.bincount(c, size, 4)
     n_has, n_miss = np.bincount(c, has, 4), np.bincount(c, missed, 4)
     inc, out = np.bincount(c, income, 4), np.bincount(c, spent, 4)
@@ -356,6 +363,7 @@ def record(w, row, income, spent, missed, has, informal, level):
     row["saving_rate"] = 1 - out.sum() / inc.sum()
     order = np.argsort(head)
     s, y = np.cumsum(size[order]) / size.sum(), np.cumsum((head * size)[order]) / (head * size).sum()
+    w.spent = spent
     row["gini"] = float(1 - ((y + np.r_[0, y[:-1]]) * np.diff(np.r_[0, s])).sum())
     past = getattr(w, "hh_classes", [])
     old = past[0] if past else c

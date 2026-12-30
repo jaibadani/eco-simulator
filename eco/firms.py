@@ -53,8 +53,9 @@ class Chain:
     def __init__(self, w):
         p, F = w.p, w.F
         g = np.random.default_rng([p.seed, 999, 2])
-        need = np.linalg.solve(np.eye(S) - USE, 0.62 * BASKET + 0.18 * BUYERS["public"] + 0.03 * BUYERS["bank"]
-                               + 0.14 * BUYERS["invest"] + 0.03 * BUYERS["home"])
+        mix = (0.43, 0.16, 0.02, 0.34, 0.05) if p.growth else (0.62, 0.18, 0.03, 0.14, 0.03)     # who buys from firms
+        need = np.linalg.solve(np.eye(S) - USE, mix[0] * BASKET + mix[1] * BUYERS["public"] + mix[2] * BUYERS["bank"]
+                               + mix[3] * BUYERS["invest"] + mix[4] * BUYERS["home"])
         jobs = need * LABOUR; jobs /= jobs.sum()                 # share of company jobs in each sector
         count = np.maximum(np.round(jobs * F).astype(int), min(5, F // S))
         count[np.argmax(count)] += F - count.sum()

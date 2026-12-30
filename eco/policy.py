@@ -258,7 +258,7 @@ def close(w, row, tax, gst, profit_tax, gifts, public, coupons, rb_cost, base, r
     interest = coupons + s.outside_interest
     s.flows = dict(taxes=taxes, public=public, gifts=gifts, interest=interest, rb_cost=rb_cost, deficit=deficit)
     s.taxed += (base / max(revenue, 1) - s.taxed) / 12
-    s.infra = max(s.infra * (1 - p.works_wear / 12) + s.works / (12 * w.gdp_smooth), 0.0)
+    s.infra = max(s.infra * (1 - (p.works_wear + p.growth) / 12) + s.works / (12 * w.gdp_smooth), 0.0)
     if s.infra < 1e-12: s.infra = 0.0
     s.deficits = (s.deficits + [deficit / w.gdp_smooth])[-12:]
     year = float(np.mean(s.deficits))

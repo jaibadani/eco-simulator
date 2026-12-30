@@ -327,5 +327,18 @@ class Params:
     # fintech lenders (also need fintech=True)
     fintech_rate_cap: float = 1.0  # highest yearly rate lenders may charge
     data_sharing: float = 0.0      # applicants who share bank data, so the trained model judges them
+    # --- growth: real growth and who builds and saves (eco/growth.py). Defaults change nothing. ---
+    growth: float = 0.0            # real output per worker, growth a year; a growing world also fixes public spending at public_share
+    self_share: float = 0.5        # share of workers who start self-employed
+    public_share: float = 0.107    # PUBLISHED: government consumption, share of GDP, 2025-26, MoSPI
+    public_invest: float = 0.0     # PUBLISHED in eco/full.py: public building, share of GDP
+    home_build: float = 0.0        # PUBLISHED in eco/full.py: homes and tools households pay for without a loan, share of GDP
+    build_informal: float = 0.5    # GUESS: part of it done by the self-employed
+    self_pay: float = 0.0          # average self-employed earnings against an employee's pay; 0 = as first drawn
+    indebted: float = 0.0          # share of households with a bank loan; calibration then sets how many borrow and how much; 0 = only how many
+    late_cure: float = 0.0         # some borrowers miss EMIs although they have money (disputes, failed payments, moves); share of them who resume each month; 0 = nobody does
+    late_fintech: float = 1.5      # GUESS: how much more often this happens on small app loans
+    late_jobless: float = 3.0      # GUESS: and in homes where someone is out of work
+    product_tax: float = 0.0       # taxes on goods besides GST: fuel, alcohol, customs, share of final sales
     # --- feature/validation (sources in docs/features/validation.md) ---
     pass_through: float = 1.0      # share of a repo change that reaches the rate on new household loans; PUBLISHED: 0.64 to 0.74

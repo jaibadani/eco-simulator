@@ -21,7 +21,7 @@ def start(w):
     p, H = w.p, w.H
     g = np.random.default_rng([p.seed, 999, 4])
     w.house_price = 1.0                                             # index: rupees per unit of housing
-    w.house_growth = p.inflation_trend / 12
+    w.house_growth = (p.inflation_trend + p.growth) / 12
     worth = p.house_months * w.income * g.lognormal(0, 0.4, H)
     owns = (w.home > 0) | (g.random(H) < (p.owner_share - (w.home > 0).mean()) / (w.home == 0).mean())
     w.house = np.where(owns, np.maximum(worth, 1.5 * w.home), 0)    # units of housing
@@ -31,7 +31,7 @@ def start(w):
     w.house_slow = w.house_real = 1.0                               # the price people are used to, usual real price
 
     w.stock_cap, w.stock_scale = p.market_to_gdp * w.gdp0, None
-    w.stock_growth = p.inflation_trend / 12
+    w.stock_growth = (p.inflation_trend + p.growth) / 12
     w.stock_slow = w.stock_cap
     w.fee_costs = np.zeros(w.B)
     w.postponed = np.zeros(H)                                       # purchases put off by a UPI outage
@@ -158,15 +158,20 @@ def foreclose(w):
     w.fx["homes_lost"] = len(h)
 
 
+def _savings(w):
+    """What a buyer can put down: bank savings, and in a growing world also provident fund and other long-term savings."""
+    return w.dep + w.pol.outside if w.p.growth else w.dep
+
+
 def home_loans(w, new, wish, cap, chance):
     """Fit home loans to the rules. `wish` is what each household would borrow if it bought now,
     `cap` the largest loan its income allows. A buyer needs savings for the rest of the price and the tax."""
     p = w.p
     ltv = min(p.ltv_max, 1.0)
     price = np.minimum(np.minimum(wish / LTV_NORMAL, np.maximum(cap, 0) / ltv),
-                       0.6 * w.dep / max(1 - ltv + p.stamp_duty, 1e-3))
+                       0.6 * _savings(w) / max(1 - ltv + p.stamp_duty, 1e-3))
     dear = w.house_price / _level(w) / w.house_real                 # real home prices against normal
-    least = p.smallest_home * w.home_mult * w.income / LTV_NORMAL * dear
+    least = p.smallest_home * w.home_usual * w.income / LTV_NORMAL * dear
     price = np.where((wish > 0) & (price >= least), price, 0)       # too poor for a home like theirs: no purchase
     w.home_wish = chance * price.sum()                              # expected, so prices do not jump on luck
     if w.home_cash is None: w.home_cash = w.home_wish * (1 / p.home_loan_buyers - 1) / w.gdp_smooth
@@ -185,12 +190,15 @@ def buy_homes(w, loan):
     units = w.house * sellers
     if units.sum() * w.house_price < 10 * value.sum(): new_build = 1.0
     old = (1 - new_build) * value
+    if p.growth:                                                    # the rest of the deposit comes out of long-term savings
+        draw = np.minimum(np.maximum(value + tax - loan - 0.6 * (w.dep - loan), 0), w.pol.outside)
+        w.pol.outside -= draw; w.gov_cash -= draw.sum(); w.pay_h(draw)
     w.pay_h(-(old + tax)); w.gov_cash += tax.sum()
     if new_build < 1:                                               # every debt-free owner sells a sliver
         part = units / units.sum()
         w.pay_h(old.sum() * part)
         w.house -= old.sum() / w.house_price * part
-    w.house *= 1 - p.home_wear / 12
+    w.house *= 1 - (p.home_wear + p.growth) / 12
     w.house += value / w.house_price
     w.fx["home_sales"] = value.sum() / _level(w)
     return value - old
@@ -203,7 +211,7 @@ def _home_prices(w):
     if w.house_supply is None: w.house_supply = demand / w.house_price
     supply = w.house_supply * max(q, 1e-3) ** p.build_reaction * (1 + w.forced)
     w.house_gap = np.clip(np.log(demand / (w.house_price * supply)), -1, 1)
-    pull = p.inflation_trend / 12 + p.house_speed * w.house_gap
+    pull = (p.inflation_trend + p.growth) / 12 + p.house_speed * w.house_gap
     w.house_growth = p.house_momentum * w.house_growth + (1 - p.house_momentum) * pull
     w.house_price *= np.exp(w.house_growth)
 
@@ -212,7 +220,7 @@ def _home_prices(w):
 def extra_spending(w, spend):
     """Spending changes when homes or shares are worth more than people are used to. UPI outages stop some purchases."""
     p = w.p
-    grow = 1 + p.inflation_trend / 12
+    grow = 1 + (p.inflation_trend + p.growth) / 12
     w.house_slow = w.house_slow * grow + (w.house_price - w.house_slow) / 36
     w.stock_slow = w.stock_slow * grow + (w.stock_cap - w.stock_slow) / 36
     spend = spend + (p.house_wealth * w.house * (w.house_price - w.house_slow) + p.stock_wealth * w.owner * (w.stock_cap - w.stock_slow)) / 12
@@ -236,7 +244,7 @@ def _share_prices(w, payout, rate):
     discount = max(believed + p.bond_margin + p.equity_premium - p.inflation_trend, 0.01)
     value = 12 * max(w.payout, 1e-6 * w.gdp0) / discount
     if w.stock_scale is None: w.stock_scale = w.stock_cap / value
-    g0 = p.inflation_trend / 12
+    g0 = (p.inflation_trend + p.growth) / 12
     chase = p.trend_chasers * np.exp(-p.tax_calms * (p.stock_tax - 0.001))
     outflow = getattr(getattr(w, "x", None), "outflow", 0.0)         # yearly, share of GDP, from eco/external.py if present
     flow = p.foreign_flow - p.outflow_shares * outflow * w.gdp_smooth / w.stock_cap

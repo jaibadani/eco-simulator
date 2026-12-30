@@ -17,7 +17,25 @@ FULL = dict(people=True, open_economy=True, sectors=True, finance=True,
             pass_through=0.7, personal_margin=0.05, floating_share=0.8,
             personal_holders=0.22, home_holders=0.10, wage_slope=1.0,
             spare_capacity=0.35,    # PUBLISHED: factories used about 74% of capacity on average, RBI OBICUS survey
-            debt_to_gdp=0.52)       # an aim, not a figure: the EMI limit holds the calm world near 0.42
+            # growth and who spends (eco/growth.py)
+            growth=0.055,           # GUESS: real GDP grew 6.5% to 7.7% a year lately, the workforce about 1%
+            inflation_trend=0.04,
+            public_invest=0.042,    # PUBLISHED: general government, 2024-25 (MoSPI)
+            home_build=0.107,       # PUBLISHED: 13.7% of GDP for all household building and tools, less about 3% paid with loans
+            wear=0.049,             # derived: 13.4% of GDP wears out a year (PUBLISHED), over the capital that 31% investment and growth imply
+            capital_months=26.0,    # TUNED to 13.2% of GDP invested by companies, private and public (PUBLISHED)
+            markup=1.0,             # TUNED to employees' 33.2% of GDP (PUBLISHED); covers machines, taxes and interest too
+            product_tax=0.09,       # TUNED: taxes on goods come to 9.1% of GDP (PUBLISHED), GST on households' shopping is part of it
+            self_share=0.56,        # PUBLISHED: PLFS 2025
+            self_pay=0.8,           # derived from PUBLISHED earnings: PLFS 2025
+            outside_debt=0.5,       # PUBLISHED: insurance, provident and pension funds, small savings, part of mutual funds, March 2025
+            transfer=4000.0, transfer_reach=0.4,   # GUESS: subsidies and cash support come to about 4% of GDP
+            bank_payout=0.35,       # GUESS: banks keep about two thirds of profit to grow
+            # loans
+            debt_to_gdp=0.455,      # PUBLISHED
+            indebted=0.42,          # GUESS: 22% to 35% in 2018, when household debt was a third smaller against GDP
+            emi_limit=0.60, personal_term=84,      # GUESS: vehicle, gold, study and farm loans count as personal
+            late_cure=0.45)         # TUNED: personal loans late 31 to 90 days against 91 to 180 days, CRIF
 
 
 def full_params(**changes): return Params(**{**FULL, **changes})

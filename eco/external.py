@@ -55,7 +55,7 @@ def begin(w, repo):
 
     # demand at home against its own three-year average
     if p.open_economy and w.history:
-        now = w.history[-1]["output"]
+        now = w.history[-1]["output"] / w.history[-1]["tech"]
         x.slow = now if x.slow is None else x.slow + (now - x.slow) / 36
         x.demand = np.clip(now / x.slow, 0.5, 1.5) ** p.import_income
     else: x.slow, x.demand = None, 1.0
@@ -256,7 +256,7 @@ def row(w, made):
     p, x = w.p, w.x
     price = made["price"]; gdp = made["gdp"]
     return dict(
-        output=made["output"] + x.real_fix, spending=made["spending"] + x.real_fix,
+        output=made["output"] + w.tech * x.real_fix, spending=made["spending"] + w.tech * x.real_fix,
         cpi=price * (1 + p.food_weight * (x.food - 1)),
         exports=x.exports / gdp, imports=x.imports / gdp, current_account=p.current_account + x.account,
         rupee=float(np.exp(x.rupee)), fx_reserves=p.fx_reserves + w.rb_fx / (12 * w.gdp_smooth),
