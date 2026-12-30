@@ -10,6 +10,8 @@
     "rate_saving": {"needs": {"repo": 0.075}}, "emi_extend": {"needs": {"repo": 0.075}},
     "oil_pass": {"needs": {"oil_price": 0.5}}, "fx_intervention": {"needs": {"oil_price": 0.5}}
   },
+  "main": ["missed_households", "unemployment", "output", "spending", "cpi", "new_loans", "investment", "household_debt", "gov_debt", "capital"],
+  "metric_text": {"cpi": {"label": "Prices", "long": "Consumer prices, food included"}},
   "groups": ["Reserve bank", "Taxes", "Government spending", "Government debt", "Banks", "Trade, oil and the rupee", "Weather, food and health",
              "Households", "People", "Jobs", "Firms", "Prices and competition", "Supply chain", "Supply shocks", "Price shocks", "Demand"],
   "levers": [
@@ -78,7 +80,7 @@
     {"key": "unemployment", "label": "Unemployment", "long": "Unemployment rate", "kind": "points", "good": "down"},
     {"key": "output", "label": "Output", "long": "Goods and services produced", "kind": "percent", "good": "up"},
     {"key": "spending", "label": "Shopping", "long": "Household spending after inflation", "kind": "percent", "good": "up"},
-    {"key": "price", "label": "Prices", "long": "Price level", "kind": "percent", "good": "none"},
+    {"key": "price", "label": "Firms' prices", "long": "Prices firms charge, without food shocks", "kind": "percent", "good": "none"},
     {"key": "new_loans", "label": "New loans", "long": "New household loans", "kind": "percent", "good": "none"},
     {"key": "investment", "label": "Investment", "long": "Firm investment", "kind": "percent", "good": "up"},
     {"key": "household_debt", "label": "Household debt", "long": "Household debt, share of the economy", "kind": "points", "good": "none"},

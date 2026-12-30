@@ -1,7 +1,7 @@
 {
 const E = window.ECO, $ = id => document.getElementById(id), N = E.households.info.length, M = E.months;
 const LEVER = Object.fromEntries(E.levers.map(v => [v.param, v])), METRICS = E.metrics, MISSED = METRICS.findIndex(m => m.key === 'missed_households'), JOBS = METRICS.findIndex(m => m.key === 'unemployment');
-const MAIN = METRICS.slice(0, 10).map((_, i) => i), DETAIL = window.ECO_DETAIL ??= {};
+const MAIN = E.metrics.flatMap((m, i) => m.main ? [i] : []).sort((a, b) => METRICS[a].main - METRICS[b].main), DETAIL = window.ECO_DETAIL ??= {};
 const make = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const sign = (x, d = 1) => { const v = Math.abs(x).toFixed(d); return (+v === 0 ? '' : x > 0 ? '+' : '−') + v; };
@@ -184,7 +184,7 @@ function flows() {
 
 // ---------------------------------------------------------------- effects over time
 $('tabs').append(...MAIN.map(i => make('button', { type: 'button', textContent: METRICS[i].label, onclick: () => setMetric(i) })));
-if (METRICS.length > MAIN.length) { $('more').append(make('option', { value: '', textContent: `Choose from ${METRICS.length - MAIN.length} more` }), ...METRICS.map((m, i) => i).slice(MAIN.length).map(i => make('option', { value: i, textContent: METRICS[i].label })));
+if (METRICS.length > MAIN.length) { $('more').append(make('option', { value: '', textContent: `Choose from ${METRICS.length - MAIN.length} more` }), ...METRICS.map((m, i) => i).filter(i => !MAIN.includes(i)).map(i => make('option', { value: i, textContent: METRICS[i].label })));
   $('more').addEventListener('change', e => { if (e.target.value) setMetric(+e.target.value); }); } else $('moreBox').hidden = true;
 function setMetric(i) { metric = i; $('more').value = MAIN.includes(i) ? '' : i; chart(); causes(); rank(); }
 const lines = () => [{ name: nameOf(state), r: current, color: '--change' }, ...saved.map(x => ({ name: x.name, r: result(x.state), color: x.color }))];

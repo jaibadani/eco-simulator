@@ -8,6 +8,7 @@ Every setting of every lever is run on its own, every ready-made scenario is run
 mixes are run to measure how far off the page is when it adds separate effects together.
     --seeds 4     a quick rough build, for checking levers
     --keep DIR    save finished worlds, so a stopped build can carry on
+    --words       put new labels and explanations into data.js without running the model
     --check       only read the lever files and report mistakes
 """
 import argparse, base64, csv, glob, hashlib, json, os, pickle, time
@@ -80,6 +81,8 @@ def load(root="."):
         elif v["how"] in ("param", "repo") and getattr(defaults, v["param"]) != v["default"]:
             errors.append(f"{v['param']}: default {v['default']} differs from the model's {getattr(defaults, v['param'])}")
     for m in spec["metrics"]:
+        m.update(spec["metric_text"].get(m["key"], {}))
+        if m["key"] in spec["main"]: m["main"] = spec["main"].index(m["key"]) + 1       # the first ten on the page, in this order
         m.setdefault("long", m["label"]); m.setdefault("good", "none")
         m.setdefault("kind", "points" if m.get("scale") == 100 else "percent")
     spec["scenarios"] = [s for s in spec["scenarios"] if set(s["set"]) <= set(levers)]   # some wait for a feature
@@ -191,13 +194,13 @@ def mixes(spec, n=MIXES):
 
 # ------------------------------------------------------------------ building the files
 def kept(job):
-    """one_world, but a finished world is saved in `folder`, so a stopped build carries on where it was."""
-    folder, *job = job
-    if not folder: return one_world(job)
+    """Do a job (one_world or households), but save the answer in `folder`, so a stopped build carries on where it was."""
+    folder, work, *job = job
+    if not folder: return work(job)
     code = b"".join(open(f, "rb").read() for f in sorted(glob.glob(os.path.join(os.path.dirname(__file__), "*.py"))))
-    path = os.path.join(folder, hashlib.sha256(code + repr(job).encode()).hexdigest()[:20] + ".pickle")
+    path = os.path.join(folder, hashlib.sha256(code + repr((work.__name__, job)).encode()).hexdigest()[:20] + ".pickle")
     if not os.path.exists(path):
-        os.makedirs(folder, exist_ok=True); out = one_world(job)
+        os.makedirs(folder, exist_ok=True); out = work(job)
         with open(path + ".part", "wb") as f: pickle.dump(out, f)
         os.replace(path + ".part", path)
     with open(path, "rb") as f: return pickle.load(f)
@@ -218,9 +221,9 @@ def build(spec, seeds, workers=None, keep=None):
     drawn = len(plans)                                      # mixes below are for checking only, not for the map
     trial = mixes(spec); tried = [add(c) for c in trial]
     with ProcessPoolExecutor(workers or os.cpu_count()) as pool:
-        house = pool.submit(households, (spec["world"], how, plans[:drawn], 100))
+        house = pool.submit(kept, (keep, households, spec["world"], how, plans[:drawn], 100))
         got, began = [], time.time()
-        for g in pool.map(kept, [(keep, s, spec["world"], how, cols, plans) for s in range(seeds)]):
+        for g in pool.map(kept, [(keep, one_world, s, spec["world"], how, cols, plans) for s in range(seeds)]):
             got.append(g); print(f"  {len(got)} of {seeds} worlds done, {(time.time() - began) / 60:.0f} minutes, {len(plans)} scenarios each", flush=True)
         info, packed = house.result()
     level, groups = np.array([g[0] for g in got]), np.array([g[1] for g in got]); fails = sum(g[2] for g in got)
@@ -289,11 +292,27 @@ def write(main, detail, folder="web"):
     return sum(os.path.getsize(p) for p in glob.glob(f"{folder}/data/*.js") + [f"{folder}/data.js"]) / 1e6
 
 
+def words(spec, folder="web"):
+    """Put new wording into data.js without running the model."""
+    with open(f"{folder}/data.js", encoding="utf-8") as f: main = json.loads(f.read().split("=", 1)[1].rstrip().rstrip(";"))
+    same = lambda old, new, name, *check: [o[name] for o in old] == [n[name] for n in new] and all(o[c] == n[c] for o, n in zip(old, new) for c in check)
+    if not (same(main["levers"], spec["levers"], "param", "values", "needs", "default") and same(main["metrics"], spec["metrics"], "key")):
+        raise SystemExit("More than wording changed, so run the whole build")
+    main["levers"] = [dict(n, runs=o["runs"]) for o, n in zip(main["levers"], spec["levers"])]
+    main["metrics"] = [dict(n, kind=o["kind"], calm=o["calm"]) for o, n in zip(main["metrics"], spec["metrics"])]
+    if [o["set"] for o in main["scenarios"]] != [n["set"] for n in spec["scenarios"]]: raise SystemExit("Scenarios are in a new order, so run the whole build")
+    main["scenarios"] = [dict(n, run=o["run"]) for o, n in zip(main["scenarios"], spec["scenarios"])]
+    main["nodes"] = spec["nodes"]
+    with open(f"{folder}/data.js", "w", encoding="utf-8") as f: f.write("window.ECO=" + json.dumps(main, separators=(",", ":"), allow_nan=False, ensure_ascii=False) + ";\n")
+
+
 def cli():
     a = argparse.ArgumentParser(); a.add_argument("--seeds", type=int, default=SEEDS); a.add_argument("--check", action="store_true")
+    a.add_argument("--words", action="store_true", help="only put new labels and explanations into the data files")
     a.add_argument("--keep", help="folder for finished worlds, so a stopped build can carry on"); a = a.parse_args()
     spec = load()
     if a.check: return print(len(spec["levers"]), "levers,", len(spec["metrics"]), "measures,", len(spec["scenarios"]), "scenarios: no mistakes found")
+    if a.words: return words(spec)
     began = time.time(); main, detail = build(spec, a.seeds, keep=a.keep)
     main.update(trust(spec["world"], a.seeds))
     size, n = write(main, detail), len(main["metrics"])
