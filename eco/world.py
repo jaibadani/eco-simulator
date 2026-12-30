@@ -7,6 +7,7 @@ import copy
 import numpy as np
 from .params import Params
 from . import households  # hook: households
+from . import policy
 
 
 def emi(balance, yearly_rate, months):
@@ -155,6 +156,7 @@ class World:
         self.self_luck = np.zeros(W)
         self.public = p.public_spending * gdp_m             # the main calibration dial
         self.gdp_smooth = gdp_m
+        policy.setup(self)  # hook: policy
         self.audit()
 
     # ------------------------------------------------------------- accounting
@@ -210,6 +212,7 @@ class World:
         unemployment, household debt and bad loans. After this the dials never move again."""
         p = self.p
         self.clock = False  # hook: households
+        self.pol.calm = True  # hook: policy
         for m in range(months):
             r = self.step()
             if m >= months - 24: continue                   # last two years: hands off
@@ -221,6 +224,7 @@ class World:
             self.hardship_chance *= 1 + 0.05 * pull * np.clip(1 - r["bad_loans"] / p.bad_loans, -1, 1)
             self.hardship_chance = min(self.hardship_chance, 0.05)
         self.clock = True  # hook: households
+        self.pol.calm = False  # hook: policy
         return self
 
     # -------------------------------------------------------------- one month
@@ -240,6 +244,7 @@ class World:
         trend = (1 + p.inflation_trend) ** (self.t / 12)
 
         # 1-2. repo rate, then floating loans follow after the delay
+        repo = policy.set_repo(self, repo)  # hook: policy
         repo = self.repo_path[-1] if repo is None else repo
         self.repo_path.append(repo)
         late = self.repo_path[max(len(self.repo_path) - 1 - p.rate_lag, 0)]
@@ -250,10 +255,13 @@ class World:
         firm_rate = (late if "firms" in channels else old) + p.firm_margin
         lend_repo = repo if "credit" in channels else old
         money_repo = repo if "money" in channels else old
+        call, scale = policy.call_gap(self), policy.credit_scale(self)  # hook: policy
+        firm_rate += call; lend_repo += call; money_repo += call  # hook: policy
 
         households.start_month(self, old_rate)  # hook: households
 
         # 3. firms plan output, fire, hire, produce
+        policy.end_public_jobs(self)  # hook: policy
         self.job[(self.job >= 0) & (u_quit < p.separation)] = -1
         ratio = self.capital_ratio()
         can_lend = ratio > p.capital_min
@@ -276,14 +284,17 @@ class World:
         opening = opening[np.argsort((opening * 0.6180339 + np.arange(len(opening)) * 0.7548777) % 1)]
         n = min(len(seekers), len(opening))
         self.job[seekers[:n]] = opening[:n]
+        policy.public_jobs(self)  # hook: policy
         on = self.job >= 0
         made = np.bincount(self.job[on], self.skill[on], F)
         self.stock += made
+        policy.infrastructure(self, made)  # hook: policy
         unemployed = (self.job == -1).mean()
         # job market slack: goes negative when firms cannot fill their openings
         have = made
         self.slack = unemployed - np.maximum(goal - have, 0).sum() / self.skill.sum()
         if p.people: unemployed, self.slack = households.jobless(self, goal, have)  # hook: households
+        self.slack += policy.still_looking(self)  # hook: policy
 
         # 4. wages (borrowing if short of cash), income tax, transfers
         bill = made * self.wage_index
@@ -294,9 +305,11 @@ class World:
         pay = np.bincount(self.w_house[on], self.skill[on] * self.wage_index, H)
         if p.min_wage > 0: pay = pay + extra_pay  # hook: households
         tax = p.income_tax * pay
+        tax = policy.income_tax(self, tax, pay, on)  # hook: policy
         self.pay_h(pay - tax); self.gov_cash += tax.sum()
         poor = self.income <= np.quantile(self.income, 0.2)
         gift = p.transfer * trend * poor
+        gift = policy.welfare(self, gift, trend, poor)  # hook: policy
         self.pay_h(gift); self.gov_cash -= gift.sum()
         interest = self.dep * p.deposit_share * money_repo / 12
         self.dep += interest; self.equity -= self.by_h(interest)
@@ -349,6 +362,7 @@ class World:
         new_home = lend(u_home, z_home, self.home, self.chance_home, self.home_mult, r_home, p.home_term, room)
         new_pers = lend(u_pers, z_pers, self.pers, self.chance_pers, self.pers_mult, r_pers, p.personal_term,
                         room - emi(new_home, r_home, p.home_term))
+        new_home, new_pers = new_home * scale, new_pers * scale  # hook: policy
         for new, kind, rate, term in ((new_home, "home", r_home, p.home_term), (new_pers, "pers", r_pers, p.personal_term)):
             getattr(self, kind)[:] += new
             getattr(self, kind + "_n")[new > 0] = term
@@ -375,6 +389,7 @@ class World:
         if p.fintech: cost_l = np.minimum(cost_l, self.l_dep)
         lean = 1 + p.stabiliser * np.clip(self.slack - self.normal_slack, -0.1, 0.1)
         public = self.public * trend * lean                 # government leans against booms and slumps
+        public = policy.public_spending(self, public)  # hook: policy
         # firms replace worn machines and move towards the capital they want; dearer loans mean less
         wear = p.wear / 12
         cost_now = firm_rate - p.inflation_trend + p.wear
@@ -382,6 +397,7 @@ class World:
         wanted = p.capital_months * self.sales_slow * (cost_now / cost_ref) ** -p.invest_reaction
         buy = np.maximum(wear * self.capital + (wanted - self.capital) / p.invest_months, 0) * level * (1 + p.markup)
         borrow = p.invest_loan_share * buy * can_lend[self.f_bank]
+        borrow = borrow * scale  # hook: policy
         own = np.minimum(buy * (1 - p.invest_loan_share), 0.5 * self.f_dep)
         invest = borrow + own
         self.f_loan += borrow; self.f_dep += borrow
@@ -405,6 +421,7 @@ class World:
         earned = np.bincount(self.w_house, share / share.sum() * informal.sum(), H)
         self.pay_h(earned)
         self._last_other = earned.copy()
+        policy.gst_by_item(self, spend, plain, got)  # hook: policy
         self.sales += 0.2 * (orders - self.sales)
         self.sales_slow += (orders - self.sales_slow) / 36  # firms invest for the long run
 
@@ -429,11 +446,13 @@ class World:
         gap = np.clip(self.stock / np.maximum(p.stock_months * self.sales, 1), 0.5, 1.5) - 1
         self.price[change] = (self.wage_index * (1 + p.markup) * (1 - p.price_reaction * gap))[change]
         if p.min_wage > 0: self.price[change] *= self.hh_dearer[change]  # hook: households
+        self.price[change] *= policy.price_factor(self)  # hook: policy
         tight = np.clip(self.normal_slack - self.slack, -0.1, 0.1)
         self.wage_index *= 1 + (p.inflation_trend + p.wage_slope * tight) / 12
 
         # 7. banks: other income, owners, reserves, failures
         bond_rate = money_repo + p.bond_margin
+        bond_rate = policy.bond_rate(self, bond_rate)  # hook: policy
         coupon = self.bond * bond_rate / 12
         self.reserve += coupon; self.equity += coupon; self.gov_cash -= coupon.sum()
         need = p.crr * self.deposits()
@@ -446,12 +465,14 @@ class World:
         out = dividend.sum() + surplus.sum() + (self._close_fintech_month(firm_rate) if p.fintech else 0)
         div = self.owner * out
         self.pay_h(div); self._last_other = self._last_other + div
+        policy.month_end(self, div, bond_rate)  # hook: policy
         # government borrows to refill its account
         issue = 0.01 * 12 * self.gdp_smooth - self.gov_cash
         part = self.deposits() / self.deposits().sum()
         if issue < 0: part = self.bond / max(self.bond.sum(), 1); issue = -min(-issue, self.bond.sum())
         self.bond += issue * part; self.reserve -= issue * part; self.gov_cash += issue
         fails = self._bank_failures()
+        policy.trade_bonds(self)  # hook: policy
         short = p.crr * self.deposits() - self.reserve      # borrow from, or repay, the reserve bank
         move = np.where(short > 0, short, -np.minimum(-short, self.advance))
         self.advance += move; self.reserve += move
@@ -483,6 +504,9 @@ class World:
             advances=self.advance.sum() / (12 * self.gdp_smooth), new_loans=(new_home + new_pers).sum() / level,
             investment=(invest * served).sum() / level, firm_debt=self.f_loan.sum() / (12 * self.gdp_smooth),
             firm_missed=float((self.f_miss > 0).mean()), public=public * served / gdp, confidence=self.confidence.mean(), audit_error=err)
+        self._made_share = made.sum() / row["output"]  # hook: policy
+        policy.close(self, row, tax.sum(), vat.sum(), ptax.sum(), gift.sum(), public * served,
+                     coupon.sum(), net.sum(), (order * fill).sum(), revenue.sum())  # hook: policy
         if p.fintech:
             row.update(fin_loans=self.fin.sum() / (12 * self.gdp_smooth), fin_new=new_fin.sum() / level,
                        fin_bad=(self.fin * (self.fin_miss >= p.miss_npa)).sum() / max(self.fin.sum(), 1),

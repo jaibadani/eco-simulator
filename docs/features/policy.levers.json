@@ -1,0 +1,618 @@
+{
+ "feature": "policy",
+ "levers": [
+  {
+   "param": "income_tax",
+   "label": "Income tax rate",
+   "group": "Taxes",
+   "unit": "%",
+   "scale": 100,
+   "default": 0.05,
+   "values": [
+    0,
+    0.05,
+    0.1,
+    0.15
+   ],
+   "explain": "Average tax taken from pay. A higher rate leaves households less to spend, which costs firms sales and then jobs.",
+   "source": "guess"
+  },
+  {
+   "param": "tax_progressive",
+   "label": "Shift income tax to higher pay",
+   "group": "Taxes",
+   "unit": "%",
+   "scale": 100,
+   "default": 0.0,
+   "values": [
+    0.0,
+    0.5,
+    1.0
+   ],
+   "explain": "Collects the same total from people paid more than the middle worker. Lower-paid workers keep more, and they spend most of it.",
+   "source": "guess"
+  },
+  {
+   "param": "tax_slabs",
+   "label": "Use India's income tax slabs",
+   "group": "Taxes",
+   "unit": "",
+   "scale": 1,
+   "default": false,
+   "values": [
+    false,
+    true
+   ],
+   "explain": "Swaps the flat rate for the FY 2026-27 slabs, with no tax up to Rs 12 lakh. Very few people in Eco earn that much, so this works as a large tax cut.",
+   "source": "https://www.businesstoday.in/personal-finance/tax/story/income-tax-slabs-fy-2026-27-will-rates-change-from-april-1-under-new-tax-rules-details-523303-2026-04-01"
+  },
+  {
+   "param": "sales_tax",
+   "label": "GST rate",
+   "group": "Taxes",
+   "unit": "%",
+   "scale": 100,
+   "default": 0.1,
+   "values": [
+    0.05,
+    0.1,
+    0.15,
+    0.2
+   ],
+   "explain": "Average GST inside the prices households pay. Firms pass about 70% of a change on to prices, so a higher rate raises prices once and cuts what incomes can buy.",
+   "source": "guess"
+  },
+  {
+   "param": "gst_essentials_cut",
+   "label": "GST cut on essentials",
+   "group": "Taxes",
+   "unit": "points",
+   "scale": 100,
+   "default": 0.0,
+   "values": [
+    0.0,
+    0.05,
+    0.1
+   ],
+   "explain": "Takes GST off the first rupees each household spends, up to its basic needs. It helps poorer households most.",
+   "source": "guess"
+  },
+  {
+   "param": "gst_luxury",
+   "label": "Extra GST on luxuries",
+   "group": "Taxes",
+   "unit": "points",
+   "scale": 100,
+   "default": 0.0,
+   "values": [
+    0.0,
+    0.1,
+    0.22
+   ],
+   "explain": "Extra tax on spending beyond five times basic needs. The highest value is the gap between India's 18% and 40% rates.",
+   "source": "https://pib.gov.in/PressReleasePage.aspx?PRID=2279318"
+  },
+  {
+   "param": "profit_tax",
+   "label": "Company profit tax",
+   "group": "Taxes",
+   "unit": "%",
+   "scale": 100,
+   "default": 0.25,
+   "values": [
+    0.15,
+    0.25,
+    0.35
+   ],
+   "explain": "Tax on firms' profits. It lowers dividends to owners, who then spend less. Firms do not cut investment because of it.",
+   "source": "guess"
+  },
+  {
+   "param": "dividend_tax",
+   "label": "Tax on dividends",
+   "group": "Taxes",
+   "unit": "%",
+   "scale": 100,
+   "default": 0.0,
+   "values": [
+    0.0,
+    0.1,
+    0.3
+   ],
+   "explain": "Tax on what firms and banks pay their owners, who are the richest tenth of households.",
+   "source": "guess"
+  },
+  {
+   "param": "extra_spending",
+   "label": "Extra day-to-day spending",
+   "group": "Government spending and welfare",
+   "unit": "% of GDP",
+   "scale": 100,
+   "default": 0.0,
+   "values": [
+    -0.02,
+    0.0,
+    0.01,
+    0.02
+   ],
+   "explain": "Government buys more, or less, from firms every month. Firms hire, workers spend, and the government borrows the difference.",
+   "source": "guess"
+  },
+  {
+   "param": "public_works",
+   "label": "Extra roads and power",
+   "group": "Government spending and welfare",
+   "unit": "% of GDP",
+   "scale": 100,
+   "default": 0.0,
+   "values": [
+    0.0,
+    0.01,
+    0.02
+   ],
+   "explain": "Creates jobs while it is built. What is built then lets the same workers make more, and it wears out slowly.",
+   "source": "guess"
+  },
+  {
+   "param": "stabiliser",
+   "label": "How hard spending leans against slumps",
+   "group": "Government spending and welfare",
+   "unit": "",
+   "scale": 1,
+   "default": 4.0,
+   "values": [
+    0.0,
+    2.0,
+    4.0,
+    6.0
+   ],
+   "explain": "Percent rise in public spending for each point of extra unemployment. It matters when something else goes wrong.",
+   "source": "guess"
+  },
+  {
+   "param": "transfer",
+   "label": "Cash to poor households",
+   "group": "Government spending and welfare",
+   "unit": "Rs a month",
+   "scale": 1,
+   "default": 1000.0,
+   "values": [
+    0.0,
+    1000.0,
+    2000.0,
+    3000.0
+   ],
+   "explain": "Paid to each household in the poorest fifth, rising with inflation.",
+   "source": "guess"
+  },
+  {
+   "param": "transfer_reach",
+   "label": "Share of households that get the cash",
+   "group": "Government spending and welfare",
+   "unit": "%",
+   "scale": 100,
+   "default": 0.2,
+   "values": [
+    0.1,
+    0.2,
+    0.4,
+    0.6
+   ],
+   "explain": "Sends the same monthly cash to more, or fewer, of the poorest households.",
+   "source": "guess"
+  },
+  {
+   "param": "basic_income",
+   "label": "Basic income for everyone",
+   "group": "Government spending and welfare",
+   "unit": "Rs a person a month",
+   "scale": 1,
+   "default": 0.0,
+   "values": [
+    0.0,
+    250.0,
+    500.0
+   ],
+   "explain": "Every person gets the same amount, rich or poor. It is expensive, and Eco pays for it by borrowing.",
+   "source": "guess"
+  },
+  {
+   "param": "jobless_pay",
+   "label": "Pay for people without work",
+   "group": "Government spending and welfare",
+   "unit": "Rs a month",
+   "scale": 1,
+   "default": 0.0,
+   "values": [
+    0.0,
+    2000.0,
+    4000.0
+   ],
+   "explain": "A monthly payment to every worker without a job. It grows by itself in a slump.",
+   "source": "guess"
+  },
+  {
+   "param": "public_jobs",
+   "label": "Public jobs for people without work",
+   "group": "Government spending and welfare",
+   "unit": "% of workers",
+   "scale": 100,
+   "default": 0.0,
+   "values": [
+    0.0,
+    0.01,
+    0.02
+   ],
+   "explain": "The government offers this many jobs a month to people firms did not hire. They stay free to take a firm's job next month.",
+   "source": "guess"
+  },
+  {
+   "param": "deficit_limit",
+   "label": "Limit on the yearly deficit",
+   "group": "Government debt",
+   "unit": "% of GDP",
+   "scale": 100,
+   "default": 1.0,
+   "values": [
+    1.0,
+    0.015,
+    0.0
+   ],
+   "explain": "Above the limit, spending is cut until the deficit is back under it. 100% means no limit. Eco's normal deficit is only about 0.5%, so India's own limits would rarely matter here.",
+   "source": "guess"
+  },
+  {
+   "param": "debt_limit",
+   "label": "Debt level to steer back to",
+   "group": "Government debt",
+   "unit": "% of GDP",
+   "scale": 100,
+   "default": 10.0,
+   "values": [
+    10.0,
+    0.1,
+    0.08
+   ],
+   "explain": "Spending is trimmed each year in line with how far debt is above this level. 1000% means no limit. Eco starts near 11%, far below India.",
+   "source": "guess"
+  },
+  {
+   "param": "fiscal_by_tax",
+   "label": "Meet limits by raising tax",
+   "group": "Government debt",
+   "unit": "",
+   "scale": 1,
+   "default": false,
+   "values": [
+    false,
+    true
+   ],
+   "explain": "Uses an extra tax on pay instead of spending cuts. It only acts with a deficit or debt limit.",
+   "source": "guess",
+   "needs": {
+    "deficit_limit": 0.0
+   }
+  },
+  {
+   "param": "bond_years",
+   "label": "Years for government debt to reprice",
+   "group": "Government debt",
+   "unit": "years",
+   "scale": 1,
+   "default": 0.0,
+   "values": [
+    0.0,
+    4.0,
+    8.0
+   ],
+   "explain": "At 0 all debt follows the repo rate at once. With longer debt, a rate rise reaches the government's interest bill slowly.",
+   "source": "guess",
+   "needs": {
+    "repo_shift": 0.02
+   }
+  },
+  {
+   "param": "bond_margin",
+   "label": "Government borrowing cost above repo",
+   "group": "Government debt",
+   "unit": "points",
+   "scale": 100,
+   "default": 0.007,
+   "values": [
+    0.0,
+    0.007,
+    0.02
+   ],
+   "explain": "A higher margin costs the government more interest and pays banks more.",
+   "source": "guess"
+  },
+  {
+   "param": "repo_shift",
+   "label": "Change in the repo rate",
+   "group": "Reserve Bank",
+   "unit": "points",
+   "scale": 100,
+   "default": 0.0,
+   "values": [
+    -0.02,
+    -0.01,
+    0.0,
+    0.01,
+    0.02
+   ],
+   "explain": "Added to the repo rate, whether it is fixed or the RBI rule sets it.",
+   "source": "guess"
+  },
+  {
+   "param": "rbi_rule",
+   "label": "RBI sets the repo rate by rule",
+   "group": "Reserve Bank",
+   "unit": "",
+   "scale": 1,
+   "default": false,
+   "values": [
+    false,
+    true
+   ],
+   "explain": "The RBI meets every two months, raises the rate when inflation is above target and cuts it when unemployment is high. It only acts when the simulator is not given a fixed repo rate.",
+   "source": "guess"
+  },
+  {
+   "param": "rbi_target",
+   "label": "RBI inflation target",
+   "group": "Reserve Bank",
+   "unit": "%",
+   "scale": 100,
+   "default": 0.04,
+   "values": [
+    0.02,
+    0.04,
+    0.06
+   ],
+   "explain": "What the rule aims for. A lower target means higher rates for a while. Needs the RBI rule on.",
+   "source": "https://www.upscprep.com/rbi-repo-hike-explained/",
+   "needs": {
+    "rbi_rule": true
+   }
+  },
+  {
+   "param": "rbi_inflation_weight",
+   "label": "RBI reaction to inflation",
+   "group": "Reserve Bank",
+   "unit": "",
+   "scale": 1,
+   "default": 1.5,
+   "values": [
+    1.0,
+    1.5,
+    2.5
+   ],
+   "explain": "Points the rate finally moves for each point of inflation away from target. Needs the RBI rule on.",
+   "source": "guess",
+   "needs": {
+    "rbi_rule": true
+   }
+  },
+  {
+   "param": "rbi_jobs_weight",
+   "label": "RBI reaction to unemployment",
+   "group": "Reserve Bank",
+   "unit": "",
+   "scale": 1,
+   "default": 0.5,
+   "values": [
+    0.0,
+    0.5,
+    1.5
+   ],
+   "explain": "Points the rate finally falls for each point of extra unemployment. Needs the RBI rule on.",
+   "source": "guess",
+   "needs": {
+    "rbi_rule": true
+   }
+  },
+  {
+   "param": "crr",
+   "label": "Cash reserve ratio (CRR)",
+   "group": "Reserve Bank",
+   "unit": "% of deposits",
+   "scale": 100,
+   "default": 0.03,
+   "values": [
+    0.02,
+    0.03,
+    0.045,
+    0.08
+   ],
+   "explain": "Deposits banks must park at the RBI. A higher ratio leaves less to lend and nudges the overnight rate up.",
+   "source": "https://www.rbi.org.in/scripts/BS_ViewMasDirections.aspx?id=13160"
+  },
+  {
+   "param": "slr",
+   "label": "Statutory liquidity ratio (SLR)",
+   "group": "Reserve Bank",
+   "unit": "% of deposits",
+   "scale": 100,
+   "default": 0.18,
+   "values": [
+    0.1,
+    0.18,
+    0.25
+   ],
+   "explain": "Deposits banks must keep in government bonds. A higher ratio leaves less to lend.",
+   "source": "https://www.rbi.org.in/scripts/BS_ViewMasDirections.aspx?id=13160"
+  },
+  {
+   "param": "bond_buying",
+   "label": "RBI bond buying",
+   "group": "Reserve Bank",
+   "unit": "% of GDP a year",
+   "scale": 100,
+   "default": 0.0,
+   "values": [
+    -0.01,
+    0.0,
+    0.01,
+    0.02
+   ],
+   "explain": "The RBI buys government bonds from banks with new reserves. Spare cash pulls the overnight rate down, but never by more than 0.25 points. A minus sign means selling.",
+   "source": "guess"
+  }
+ ],
+ "outputs": [
+  {
+   "key": "gov_deficit",
+   "label": "Government deficit, last 12 months",
+   "unit": "% of GDP",
+   "scale": 100,
+   "good": "down"
+  },
+  {
+   "key": "gov_debt",
+   "label": "Government debt",
+   "unit": "% of GDP",
+   "scale": 100,
+   "good": "down"
+  },
+  {
+   "key": "gov_taxes",
+   "label": "Tax collected",
+   "unit": "% of GDP",
+   "scale": 100,
+   "good": "none"
+  },
+  {
+   "key": "gov_income_tax",
+   "label": "Income and dividend tax collected",
+   "unit": "% of GDP",
+   "scale": 100,
+   "good": "none"
+  },
+  {
+   "key": "gov_gst",
+   "label": "GST collected",
+   "unit": "% of GDP",
+   "scale": 100,
+   "good": "none"
+  },
+  {
+   "key": "gov_profit_tax",
+   "label": "Profit tax collected",
+   "unit": "% of GDP",
+   "scale": 100,
+   "good": "none"
+  },
+  {
+   "key": "gov_welfare",
+   "label": "Cash support paid",
+   "unit": "% of GDP",
+   "scale": 100,
+   "good": "none"
+  },
+  {
+   "key": "gov_interest",
+   "label": "Interest paid by the government",
+   "unit": "% of GDP",
+   "scale": 100,
+   "good": "down"
+  },
+  {
+   "key": "gov_primary_deficit",
+   "label": "Deficit before interest",
+   "unit": "% of GDP",
+   "scale": 100,
+   "good": "down"
+  },
+  {
+   "key": "gov_tighten",
+   "label": "Cuts or tax rises forced by a limit",
+   "unit": "% of GDP",
+   "scale": 100,
+   "good": "down"
+  },
+  {
+   "key": "inflation",
+   "label": "Inflation, last 12 months",
+   "unit": "%",
+   "scale": 100,
+   "good": "none"
+  },
+  {
+   "key": "bond_rate",
+   "label": "Average rate on government debt",
+   "unit": "%",
+   "scale": 100,
+   "good": "none"
+  },
+  {
+   "key": "call_gap",
+   "label": "Overnight rate above repo",
+   "unit": "points",
+   "scale": 100,
+   "good": "none"
+  },
+  {
+   "key": "rbi_bonds",
+   "label": "Government bonds held by the RBI",
+   "unit": "% of GDP",
+   "scale": 100,
+   "good": "none"
+  },
+  {
+   "key": "infrastructure",
+   "label": "Extra public works in place",
+   "unit": "% of GDP",
+   "scale": 100,
+   "good": "up"
+  },
+  {
+   "key": "public_workers",
+   "label": "Workers in public jobs",
+   "unit": "% of workers",
+   "scale": 100,
+   "good": "none"
+  }
+ ],
+ "links": [
+  {
+   "from": "Government",
+   "to": "Households",
+   "label": "Welfare, public jobs"
+  },
+  {
+   "from": "Households",
+   "to": "Government",
+   "label": "Income tax, dividend tax"
+  },
+  {
+   "from": "Firms",
+   "to": "Government",
+   "label": "GST, profit tax"
+  },
+  {
+   "from": "Government",
+   "to": "Firms",
+   "label": "Public spending, roads and power"
+  },
+  {
+   "from": "Government",
+   "to": "Banks",
+   "label": "Bond interest"
+  },
+  {
+   "from": "Banks",
+   "to": "Government",
+   "label": "Loans through bonds"
+  },
+  {
+   "from": "Reserve Bank",
+   "to": "Banks",
+   "label": "Repo rate, CRR, SLR, bond buying"
+  },
+  {
+   "from": "Reserve Bank",
+   "to": "Government",
+   "label": "Holds bonds, passes on profit"
+  }
+ ]
+}
