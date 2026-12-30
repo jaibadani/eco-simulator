@@ -12,44 +12,47 @@ Each change is made in a copy of a calm world. Both worlds then live through the
 
 | Change | Output | Prices | Unemployment, points | Households missing an EMI |
 | --- | --- | --- | --- | --- |
-| Repo rate 7.5% | -0.8% (±0.5) | -1.3% (±0.5) | +0.8 (±0.2) | +4.8% (±0.4) |
-| Repo rate 9.5% | -2.2% (±0.2) | -1.6% (±0.3) | +1.8 (±0.1) | +9.3% (±0.6) |
-| GST up 3 points | -1.8% (±0.2) | +0.7% (±0.3) | +0.5 (±0.1) | +4.3% (±0.3) |
-| Public spending up 1% of GDP | +0.8% (±0.3) | +1.9% (±0.3) | -0.7 (±0.1) | -5.1% (±0.5) |
-| Basic income Rs 500 a month | +5.8% (±0.5) | +5.0% (±0.6) | -1.2 (±0.2) | -27.7% (±0.8) |
-| Oil 50% dearer | -1.9% (±0.4) | +1.0% (±0.3) | +0.5 (±0.2) | +3.2% (±0.5) |
-| Farm output down 20% | -7.5% (±0.3) | +10.8% (±0.7) | +1.7 (±0.1) | +3.2% (±0.7) |
-| Tariffs on our exports up 25 points | -4.7% (±0.5) | -3.4% (±0.6) | +2.6 (±0.2) | +17.4% (±0.8) |
-| Rupee pushed 10% weaker | +0.1% (±0.3) | +2.8% (±0.4) | -0.7 (±0.1) | -5.6% (±0.5) |
-| Home loans capped at 60% of the price | -1.8% (±0.4) | -1.5% (±0.4) | +0.9 (±0.1) | +9.9% (±0.7) |
-| One bank fails | -4.2% (±0.9) | +1.9% (±1.1) | +1.1 (±0.2) | +4.2% (±0.8) |
+| Repo rate 7.5% | -0.9% (±0.1) | -0.6% (±0.1) | +0.8 (±0.1) | +5.3% (±0.7) |
+| Repo rate 9.5% | -1.7% (±0.2) | -1.1% (±0.2) | +1.5 (±0.1) | +10.8% (±0.6) |
+| GST up 3 points | -1.2% (±0.1) | +0.7% (±0.1) | +0.3 (±0.0) | +3.0% (±0.5) |
+| Public spending up 1% of GDP | +1.4% (±0.1) | +0.8% (±0.1) | -0.6 (±0.0) | -5.3% (±0.5) |
+| Basic income Rs 500 a month | +7.9% (±0.3) | +2.2% (±0.4) | -1.3 (±0.1) | -35.0% (±0.7) |
+| Oil 50% dearer | -1.5% (±0.1) | +1.0% (±0.1) | +0.3 (±0.0) | +3.3% (±0.6) |
+| Farm output down 20% | -5.3% (±0.2) | +11.0% (±0.5) | +0.6 (±0.0) | +2.2% (±0.7) |
+| Tariffs on our exports up 25 points | -4.1% (±0.2) | -1.4% (±0.3) | +1.8 (±0.1) | +15.6% (±0.8) |
+| Rupee pushed 10% weaker | +0.7% (±0.2) | +1.6% (±0.2) | -0.6 (±0.0) | -4.5% (±0.4) |
+| Home loans capped at 60% of the price | -2.3% (±0.2) | -0.6% (±0.1) | +1.0 (±0.1) | +10.2% (±0.8) |
+| One bank fails | -2.7% (±0.6) | +0.6% (±0.7) | +0.8 (±0.2) | +7.0% (±1.4) |
 
 ![What each change does](results/full_levers.png)
 
-All 28 changes, for three years: [results/full_levers.csv](results/full_levers.csv). The full story is in [the step 14 report](docs/reports/step-14-full-economy.md).
+All 28 changes, for three years: [results/full_levers.csv](results/full_levers.csv). The parts are described in [step 14](docs/reports/step-14-full-economy.md), the latest changes in [step 15](docs/reports/step-15-accuracy.md). **Do not trust the size of the basic income effect:** cash support lifts output more in Eco than studies find.
 
 **Treat the ranges as a little too narrow.** The website runs the same changes in other worlds, with fintech lenders switched on. Clear effects agree in direction and rough size, but 86 of 399 matching figures differ by more than both ranges allow, where about 20 would be expected. Small effects can change with the set of worlds.
 
-**Does size matter?** Not much. With every feature on, one world of 10 million citizens gives 9.8% more households missing an EMI at a 9.5% repo rate. The 24 small worlds range from 6.4% to 11.0%.
+**Does size matter?** Not much. In version 2, one world of 10 million citizens gave 9.8% more households missing an EMI at a 9.5% repo rate. The 24 small worlds ranged from 6.4% to 11.0%. I have not repeated this since growth was added.
 
 ## Does it look like India?
 
-Partly. Of 17 checks that were not used for tuning, 4 are inside the published range in 48 worlds. The website uses another 24 worlds and gets 6. The two that change are borderline: how far growth falls after a rate rise, and when inflation is lowest. [All 25 checks and their sources](docs/features/validation.md).
+Partly, and better than before. Of 22 checks that were not used for tuning, 10 are inside the published range in 48 worlds. Version 2 gets 8 on the same list, and its average miss was twice as large. [All 39 checks and their sources](docs/features/validation.md).
 
-| | Eco | Published |
-| --- | --- | --- |
-| Unemployment | 5.6% | 4.7 to 5.5 |
-| Household debt, share of GDP | 42.0% | 41.0 to 50.0 |
-| Bad loans, share of loans | 1.9% | 1.5 to 2.2 |
-| Bank loans, share of GDP | 59.2% | 57.3 to 70.1 |
-| Household spending, share of GDP | 88.1% | 51.0 to 62.4 |
-| Investment and new homes, share of GDP | 6.4% | 28.7 to 35.1 |
-| Household net financial saving, share of GDP | 0.3% | 5.8 to 7.0 |
-| Income inequality (Gini, 0 to 100) | 46.4 | 39.5 to 52.8 |
-| Lowest yearly growth after a 1-point rise, points | -0.29 (±0.10) | -0.40 to -0.35 |
-| Lowest yearly inflation after the same rise, points | -0.47 (±0.21) | -0.25 to -0.15 |
+| | Eco | Published | Kind |
+| --- | --- | --- | --- |
+| Household spending, share of GDP | 58.2% | 51.0 to 62.4 | Tuned |
+| Investment and new homes, share of GDP | 32.7% | 28.7 to 35.1 | Typed in |
+| Government spending, share of GDP | 11.1% | 9.6 to 11.8 | Typed in |
+| Unemployment | 5.3% | 4.7 to 5.5 | Tuned |
+| Home loans 31 to 90 days late | 2.0% | 1.7 to 2.1 | Tuned |
+| Household net financial saving, share of GDP | 5.9% | 5.8 to 7.0 | Real test |
+| Bank deposits, share of GDP | 71.7% | 69.8 to 85.4 | Real test |
+| Income inequality (Gini, 0 to 100) | 42.5 | 39.5 to 52.8 | Real test |
+| Bank loans, share of GDP | 76.8% | 57.3 to 70.1 | Real test |
+| Lowest yearly growth after a 1-point rate rise, points | -0.45 | -0.40 to -0.35 | Tuned |
+| Oil 10% dearer: prices in the first year, points | 0.08 | 0.20 to 0.40 | Real test |
+| Output per rupee of public building, first year | 0.49 | 1.63 to 3.27 | Real test |
+| Output per rupee of cash support, first year | 1.40 | 0.65 to 1.31 | Real test |
 
-**Fits:** income inequality and bank lending. **Does not fit:** what the economy spends its money on. Households spend far too much of GDP, and firms invest far too little. After a rate rise, growth falls a little less than published, but prices fall more and later than published.
+**Fits:** the split of spending, saving, deposits and income inequality. **Does not fit:** what public building, cash support, dearer oil and a weaker rupee do, and total bank loans.
 
 ## The first question, on the small version
 
@@ -135,9 +138,10 @@ print(b["unemployment"] - a["unemployment"])
 | `eco/params.py` | Every dial, marked PUBLISHED or GUESS |
 | `eco/world.py` | Who exists, what they own, and one simulated month |
 | `eco/full.py` | The full economy: every feature on, with the final values |
+| `eco/growth.py` | Growth, building, savings outside banks, late payments |
 | `eco/households.py`, `eco/firms.py`, `eco/finance.py`, `eco/policy.py`, `eco/external.py` | People and jobs, supply chains, banks and homes, government and RBI, the outside world |
 | `eco/full_experiment.py`, `eco/full_report.py` | What 28 big changes do, and the chart |
-| `eco/validation.py` | 25 checks against published figures |
+| `eco/validation.py` | 39 checks against published figures |
 | `docs/features/` | One report and one list of levers for each part |
 | `eco/experiment.py` | Runs twin worlds over many seeds |
 | `eco/benchmark.py` | Compares Eco with published estimates |
@@ -157,10 +161,9 @@ Every month `audit()` checks every bank's books and the reserve bank's. A run st
 
 ## What is missing or doubtful
 
-- **The economy does not grow in real terms**, except through more workers. That is one reason why saving and investment are far too low.
-- Calm unemployment is just above the published range, and a single world can drift a point or more either way over some years. Trust the averages over many worlds, not one run.
-- Very few home loans are late, far fewer than published. Fintech loans also go bad too rarely.
-- Dearer oil and extra government payments still seem to have too strong an effect.
+- **Growth is a fixed 5.5% per worker.** Investment does not make workers more productive, and nothing speeds growth up or slows it down.
+- A single world can drift a point or more either way over some years. Trust the averages over many worlds, not one run.
+- Cash support has too strong an effect, public building too weak. Dearer oil moves prices too little.
 - Self-employed people sell at the same price level as firms, so output after a food price shock is hard to read. Use `cpi` for prices that people pay. `price` covers firms' goods only.
 - Home prices recover from a crash faster than I would expect.
 - About 5% of firms close each year. A published figure for Indian manufacturing is 3.1%.

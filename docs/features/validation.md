@@ -1,5 +1,61 @@
 # Validation: does Eco look and react like India?
 
+**Partly. The split of spending, saving and investment is now close to India's, but many of those figures were typed in or tuned. Of the 22 checks that were not, 10 are in range, against 8 for version 2. The average miss halved, from 29% to 14% of the published figure.** The story is in [step 15](../reports/step-15-accuracy.md).
+
+INPUT = typed into the model. TUNED = a dial was turned to match it. Only TEST rows are evidence. Ranges are the spread between published figures, 10% either side of a single figure, or a third either side for effects of shocks and public money.
+
+Bold is outside the range by more than the margin of error. Now: 48 worlds from seed 1000. Version 2: its settings in today's code, 16 worlds from seed 1000. Files: `results/full_validation.csv` and `results/validation_v2.csv`.
+
+| Check | Published | Version 2 | Now | Kind |
+| --- | --- | --- | --- | --- |
+| [Unemployment](https://www.mospi.gov.in/uploads/publications_reports/publications_reports1797330065513_2b33cfec-5b9e-4518-8091-9a50c8b04506_Monthly_Bulletin_Nov_2026.pdf), % | 4.7 to 5.5 | 5.3 | 5.3 | TUNED |
+| [Household debt, share of GDP](https://indiamacroindicators.co.in/resources/blogs/india-household-debt-rbi-fsr-2026), % | 41.0 to 50.0 | 41.6 | 46.4 | TUNED |
+| [Bad loans, share of loans](https://sahyadristartups.com/news/rbi-banking-report-2025-26/), % | 1.50 to 2.20 | 1.84 | 2.12 | TUNED |
+| [Bank capital ratio](https://sahyadristartups.com/news/rbi-banking-report-2025-26/), % | 15.9 to 19.5 | 16.6 | 17.1 | INPUT |
+| [Self-employed, share of workers](https://www.mospi.gov.in/uploads/latestReleases/latest_release_1774607827733_3e8964a9-268b-4cc9-ad65-cfc8a9e32f08_Press_note_AR_PLFS_2025_23032025_V2.1_26032026_final.pdf), % | 50.6 to 61.8 | 50.8 | 58.2 | INPUT |
+| [Average rate on existing bank loans](https://www.rbi.org.in/scripts/FS_PressRelease.aspx?fn=2759&prid=64080), % | 8.2 to 10.0 | 9.2 | 9.2 | TUNED |
+| [Bank loans, share of GDP](https://sahyadristartups.com/news/rbi-banking-report-2025-26/), % | 57.3 to 70.1 | 58.6 | **76.8** | TEST |
+| [Bank deposits, share of GDP](https://sahyadristartups.com/news/rbi-banking-report-2025-26/), % | 69.8 to 85.4 | **61.3** | 71.7 | TEST |
+| [Household spending, share of GDP](https://www.mospi.gov.in/uploads/latestReleases/latest_release_1780655857536_5ac01869-ca4a-422d-b7a7-57b81da60932_Press_Note_on_GDP_Estimates_for_Q4_2025-26_and_PE_FY_2025-26_F.pdf), % | 51.0 to 62.4 | **88.0** | 58.2 | TUNED |
+| [Government spending, share of GDP](https://www.mospi.gov.in/uploads/latestReleases/latest_release_1780655857536_5ac01869-ca4a-422d-b7a7-57b81da60932_Press_Note_on_GDP_Estimates_for_Q4_2025-26_and_PE_FY_2025-26_F.pdf), % | 9.6 to 11.8 | **7.9** | 11.1 | INPUT |
+| [Investment and new homes, share of GDP](https://www.mospi.gov.in/uploads/latestReleases/latest_release_1780655857536_5ac01869-ca4a-422d-b7a7-57b81da60932_Press_Note_on_GDP_Estimates_for_Q4_2025-26_and_PE_FY_2025-26_F.pdf), % | 28.7 to 35.1 | **6.5** | 32.7 | INPUT |
+| [Household net financial saving, share of GDP](https://www.business-standard.com/economy/news/net-household-financial-savings-rise-to-7-of-gndi-in-fy25-rbi-report-126052901658_1.html), % | 5.8 to 7.0 | **0.53** | 5.9 | TEST |
+| [Income inequality (Gini, 0 to 100)](https://price360.in/uploads/publications/pdf/sa_lx_46_151125_rajesh%20shukla_7780.pdf) | 39.5 to 52.8 | 46.6 | 42.5 | TEST |
+| [Income share of the poorest fifth](https://price360.in/uploads/publications/pdf/sa_lx_46_151125_rajesh%20shukla_7780.pdf), % | 3.3 to 6.7 | 3.9 | 5.5 | TEST |
+| [Income share of the richest fifth](https://price360.in/uploads/publications/pdf/sa_lx_46_151125_rajesh%20shukla_7780.pdf), % | 45.7 to 56.3 | 51.1 | 48.7 | TEST |
+| [Households with a loan](https://www.mospi.gov.in/sites/default/files/press_release/press_note-AIDIS-240821.pdf), % | 22.4 to 35.0 | **38.7** | **40.9** | TUNED |
+| [Home loans 31 to 90 days late](https://www.crifscore.com/media/6802/how-india-lends-report-may-2026.pdf), % | 1.71 to 2.09 | **0.09** | 1.96 | TUNED |
+| [Personal loans 31 to 90 days late](https://www.crifscore.com/media/6802/how-india-lends-report-may-2026.pdf), % | 1.44 to 1.76 | **1.84** | **2.04** | TUNED |
+| [Fintech loans 90 to 180 days late](https://faceofindia.org/wp-content/uploads/2026/09/Digital-Personal-Loans_-Q1FY26-27.pdf), % | 1.40 to 2.50 | **0.31** | 1.98 | TUNED |
+| [Repo cut passed to existing loans in 14 months](https://www.business-standard.com/finance/news/deposit-lending-rates-harden-despite-rbi-s-monetary-policy-rate-pause-126060501291_1.html), % | 64.1 to 78.3 | **60.7** | **62.3** | TEST |
+| [Repo cut passed to new loans](https://english.punjabkesari.com/business/banks-pass-on-93-bps-rate-cut-to-borrowers-against-rbis-125-bps-repo-reduction-rbi-bulletin), % | 64.0 to 74.4 | **78.0** | 73.9 | TUNED |
+| [Lowest yearly growth after a 1-point rise](https://mpra.ub.uni-muenchen.de/70631/1/WP09250612FL.pdf), points | -0.40 to -0.35 | -0.29 | -0.45 | TUNED |
+| [Quarter of lowest growth](https://mpra.ub.uni-muenchen.de/70631/1/WP09250612FL.pdf) | 2.00 to 4.0 | 4.0 | **5.0** | TEST |
+| [Lowest yearly inflation after the same rise](https://mpra.ub.uni-muenchen.de/70631/1/WP09250612FL.pdf), points | -0.25 to -0.15 | -0.50 | -0.14 | TUNED |
+| [Oil 10% dearer: growth in the first year](https://www.fidcindia.org.in/wp-content/uploads/2025/04/RBI-MONETARY-POLICY-REPORT-APRIL-2025.pdf), points | -0.20 to -0.10 | -0.11 | -0.11 | TEST |
+| [Oil 10% dearer: inflation in the first year](https://www.fidcindia.org.in/wp-content/uploads/2025/04/RBI-MONETARY-POLICY-REPORT-APRIL-2025.pdf), points | 0.20 to 0.40 | **0.09** | **0.08** | TEST |
+| [Rupee 5% weaker: growth in the first year](https://www.fidcindia.org.in/wp-content/uploads/2025/04/RBI-MONETARY-POLICY-REPORT-APRIL-2025.pdf), points | 0.17 to 0.33 | **-0.03** | **0.05** | TEST |
+| [Rupee 5% weaker: inflation in the first year](https://www.fidcindia.org.in/wp-content/uploads/2025/04/RBI-MONETARY-POLICY-REPORT-APRIL-2025.pdf), points | 0.23 to 0.47 | 0.32 | 0.24 | TEST |
+| [World growth 1 point lower: growth in the first year](https://www.fidcindia.org.in/wp-content/uploads/2025/04/RBI-MONETARY-POLICY-REPORT-APRIL-2025.pdf), points | -0.40 to -0.20 | -0.20 | -0.23 | TEST |
+| [World growth 1 point lower: inflation in the first year](https://www.fidcindia.org.in/wp-content/uploads/2025/04/RBI-MONETARY-POLICY-REPORT-APRIL-2025.pdf), points | -0.20 to -0.10 | -0.09 | **-0.05** | TEST |
+| [Output per rupee of public building, first year](https://nipfp.org.in/publications/working-papers/1685), rupees | 1.63 to 3.3 | **0.11** | **0.49** | TEST |
+| [Output per rupee of other public spending, first year](https://nipfp.org.in/publications/working-papers/1685), rupees | 0.66 to 1.32 | **0.04** | 0.76 | TEST |
+| [Output per rupee paid to households, first year](https://nipfp.org.in/publications/working-papers/1685), rupees | 0.65 to 1.31 | 1.23 | **1.40** | TEST |
+| [Employees' pay, share of GDP](https://static.pib.gov.in/WriteReadData/specificdocs/documents/2026/feb/doc2026227806401.pdf), % | 29.9 to 36.5 | 35.6 | 34.4 | TUNED |
+| [Government debt, share of GDP](https://www.rbi.org.in/Scripts/PublicationsView.aspx?id=24065), % | 73.7 to 90.0 | **29.8** | **62.9** | TEST |
+| [Saving by companies, share of GDP](https://static.pib.gov.in/WriteReadData/specificdocs/documents/2026/feb/doc2026227806401.pdf), % | 9.1 to 11.1 | **2.29** | **12.8** | TEST |
+| [All saving by households, share of GDP](https://static.pib.gov.in/WriteReadData/specificdocs/documents/2026/feb/doc2026227806401.pdf), % | 19.5 to 23.9 | **0.53** | **18.9** | TEST |
+| [Inequality of household spending per person (Gini, 0 to 100)](https://www.mospi.gov.in/sites/default/files/press_release/HCES_Press_Note_2023-24_27122024_rev.pdf) | 23.7 to 31.4 | **48.0** | **43.2** | TEST |
+| [Quarter of lowest inflation](https://mpra.ub.uni-muenchen.de/70631/1/WP09250612FL.pdf) | 5.0 to 6.0 | **7.0** | 5.0 | TEST |
+
+These rows were TEST in version 2 and are not any more, because this version uses them: household spending, government spending, investment, late home, personal and fintech loans, repo cut passed to new loans, and growth after a rate rise.
+
+**Doubts.** The effects of public money come from one [NIPFP paper](https://nipfp.org.in/publications/working-papers/1685). The oil, rupee and world growth effects are the RBI's own scenarios, from its April 2025 report. Household surveys miss the richest homes, so the published spending inequality is probably too low.
+
+---
+
+# The first round of checks, before version 2
+
 **Finding 1: Eco's inflation response was never half the published size. The old test put the interest rate back after three months, while in the published study it fades over about two years. With the study's rate path, today's `main` reacts about twice as strongly as published, in both growth and inflation.**
 
 **Finding 2: the calm world matches India on income inequality and total bank lending, but not on what the economy spends its money on. Households spend 87% of GDP (India: 57%) and investment is 5% (India: 32%).**
