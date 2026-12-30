@@ -38,7 +38,7 @@ def test_settings_keep_their_type():
 
 
 def test_whole_check_runs_and_leaves_the_world_alone():
-    out, curves, errors = v.one((0, 20_000, "rule", 240, {}))
+    out, curves, errors = v.one((0, 20_000, "rule", 240, 0, {}))
     assert not errors and len(curves) == 3
     rows, _, _ = v.summarise([(out, curves, errors)])
     assert [r["key"] for r in rows if r["verdict"] == "not measured"] == []
@@ -50,7 +50,7 @@ def test_whole_check_runs_and_leaves_the_world_alone():
 
 def test_broken_check_is_reported(monkeypatch):
     monkeypatch.setattr(v, "cut_facts", lambda base: 1 / 0)
-    out, _, errors = v.one((0, 8_000, "snap", 60, {}))
+    out, _, errors = v.one((0, 8_000, "snap", 60, 0, {}))
     assert "ZeroDivisionError" in errors[0] and "cut_old_loans" not in out and "gini" in out
 
 

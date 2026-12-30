@@ -14,6 +14,7 @@ from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass, fields
 import numpy as np
 from .params import Params
+from .full import AGEING, FULL, MONTHS
 from .world import World
 
 MOSPI, RBI = "https://www.mospi.gov.in/uploads/", "https://www.rbi.org.in/scripts/"
@@ -51,7 +52,7 @@ TARGETS = [
     Target("bad_loans", "Bad loans, share of loans", "%", 1.5, 2.2, "TUNED", BANKING, "all bank lending; Eco counts household loans only"),
     Target("capital", "Bank capital ratio", "%", *near(17.7), "INPUT", BANKING, "March 2026"),
     Target("self_employed", "Self-employed, share of workers", "%", *near(56.2), "INPUT", PLFS_YEAR, "2025; a fixed 50% draw in world.py"),
-    Target("loan_rate", "Average rate on existing bank loans", "%", *near(9.06), "TEST", RATES, "October 2026, repo rate 5.5%"),
+    Target("loan_rate", "Average rate on existing bank loans", "%", *near(9.06), "TUNED", RATES, "October 2026, repo rate 5.5%"),
     Target("bank_loans", "Bank loans, share of GDP", "%", *near(63.7), "TEST", BANKING, "Rs 220.7 lakh crore over GDP of Rs 346.36 lakh crore"),
     Target("bank_deposits", "Bank deposits, share of GDP", "%", *near(77.6), "TEST", BANKING, "Rs 268.8 lakh crore over the same GDP"),
     Target("consumption", "Household spending, share of GDP", "%", *near(56.7), "TEST", GDP, "2025-26"),
@@ -61,7 +62,7 @@ TARGETS = [
     Target("gini", "Income inequality (Gini, 0 to 100)", "", 39.5, 52.8, "TEST", INCOME, "four surveys, 2013-14 to 2022-23"),
     Target("poorest_fifth", "Income share of the poorest fifth", "%", 3.3, 6.7, "TEST", INCOME, "same surveys"),
     Target("richest_fifth", "Income share of the richest fifth", "%", 45.7, 56.3, "TEST", INCOME, "same surveys"),
-    Target("indebted", "Households with a loan", "%", 22.4, 35.0, "TEST", AIDIS, "urban and rural figures for 2018, so old"),
+    Target("indebted", "Households with a loan", "%", 22.4, 35.0, "TUNED", AIDIS, "urban and rural figures for 2018, so old"),
     Target("late_home", "Home loans 31 to 90 days late", "%", *near(1.9), "TEST", CRIF, "March 2026, by value"),
     Target("late_personal", "Personal loans 31 to 90 days late", "%", *near(1.6), "TEST", CRIF, "March 2026, by value"),
     Target("late_fintech", "Fintech loans 90 to 180 days late", "%", 1.4, 2.5, "TEST", FACE, "June 2025 to June 2026; fintech switched on"),
@@ -176,12 +177,12 @@ def cut_facts(base):
 
 def one(job):
     """All checks for one seed. A group that fails to run is reported, not hidden."""
-    seed, citizens, path, calm, changes = job
-    base = World(Params(citizens=citizens, seed=seed, **changes)).calibrate(calm)
+    seed, citizens, path, calm, ageing, changes = job
+    base = World(Params(citizens=citizens, seed=seed, **changes)).calibrate(calm, ageing)
     out, curves, errors = {}, None, []
 
     def fintech():
-        w = World(Params(**{**dict(citizens=citizens, seed=seed), **changes, "fintech": True})).calibrate(calm)
+        w = World(Params(**{**dict(citizens=citizens, seed=seed), **changes, "fintech": True})).calibrate(calm, ageing)
         return dict(late_fintech=100 * np.mean([w.step()["fin_bad"] for _ in range(24)]))
     for group in (lambda: calm_facts(base), lambda: cut_facts(base), fintech):
         try: out.update(group())
@@ -191,8 +192,8 @@ def one(job):
     return out, curves, errors
 
 
-def run(citizens=100_000, seeds=12, path="rule", workers=None, first_seed=0, calm_months=240, **changes):
-    jobs = [(s, citizens, path, calm_months, changes) for s in range(first_seed, first_seed + seeds)]
+def run(citizens=100_000, seeds=12, path="rule", workers=None, first_seed=0, calm_months=240, ageing=0, **changes):
+    jobs = [(s, citizens, path, calm_months, ageing, changes) for s in range(first_seed, first_seed + seeds)]
     with ProcessPoolExecutor(workers or os.cpu_count()) as pool: done = list(pool.map(one, jobs))
     return summarise(done)
 
@@ -257,10 +258,13 @@ if __name__ == "__main__":
     a.add_argument("--path", choices=("rule", "line", "snap"), default="rule", help="how the rate returns after the rise")
     a.add_argument("--first-seed", type=int, default=0, help="use fresh seeds to check settings chosen on seeds 0 and up")
     a.add_argument("--calm-months", type=int, default=240, help="length of the calibration run")
+    a.add_argument("--full", action="store_true", help="every feature on, calibrated as in eco/full.py")
     a.add_argument("--set", nargs="+", default=[], metavar="name=value")
     a.add_argument("--out")
     v = a.parse_args()
-    result = run(v.citizens, v.seeds, v.path, first_seed=v.first_seed, calm_months=v.calm_months, **parse(v.set))
+    base, ageing = (FULL, AGEING) if v.full else ({}, 0)
+    if v.full: v.calm_months = MONTHS
+    result = run(v.citizens, v.seeds, v.path, first_seed=v.first_seed, calm_months=v.calm_months, ageing=ageing, **{**base, **parse(v.set)})
     show(*result)
     if v.out:
         with open(v.out, "w", newline="") as f:

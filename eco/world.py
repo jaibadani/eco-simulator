@@ -222,19 +222,22 @@ class World:
 
     def branch(self): return copy.deepcopy(self)
 
-    def calibrate(self, months=180):
+    def calibrate(self, months=180, ageing=0):
         """Run a calm world, nudging four dials until it matches three published figures:
-        unemployment, household debt and bad loans. After this the dials never move again."""
+        unemployment, household debt and bad loans. After this the dials never move again.
+        People start to age in the last `ageing` months, so the dials fit a workforce that grows."""
         p = self.p
         self.clock = False  # hook: households
         self.pol.calm = True  # hook: policy
         for m in range(months):
+            self.clock = m >= months - ageing
             r = self.step()
             if m >= months - 24: continue                   # last two years: hands off
             pull = 1 / (1 + m / 60)                         # big nudges first, then smaller ones
             gap = np.clip(self.slack - self.normal_slack, -0.05, 0.05)
             if m > 60: self.normal_slack += 0.03 * pull * np.clip(p.unemployment - r["unemployment"], -0.03, 0.03)
             self.public *= 1 + 0.12 * pull * gap
+            if self.clock: self.public *= 1 + 0.4 * np.clip(r["unemployment"] - p.unemployment, -0.03, 0.03)  # a growing workforce needs growing demand
             self.credit_pace += 0.03 * pull * ((p.debt_to_gdp / r["household_debt"]) ** 2 - self.credit_pace)
             self.hardship_chance *= 1 + 0.05 * pull * np.clip(1 - r["bad_loans"] / p.bad_loans, -1, 1)
             self.hardship_chance = min(self.hardship_chance, 0.05)
