@@ -296,7 +296,7 @@ const NAMES = { invest_reaction: 'How strongly firms react to loan cost', borrow
 const size = n => n >= 1e6 ? n / 1e6 + ' million' : n.toLocaleString('en-IN');
 $('sizes').innerHTML = E.sizes.map(s => `<div><strong>${sign(+s.missed)}%</strong>households behind with ${size(+s.citizens)} citizens. ${s.runs > 1 ? `Average of ${s.runs} pairs of worlds` : 'One pair of worlds'}.</div>`).join('');
 $('who').innerHTML = [['Citizens and households', 'Work, earn, borrow, shop and save. Households share one budget.'], ['Firms', 'Hire, set prices, invest and borrow.'], [`${members.length} banks`, 'Take deposits, lend to households and firms, and lend to each other.'], ['Fintech lenders and a credit bureau', 'Small unsecured loans and a score for each household. Banks lend to them.'], ['Government', 'Taxes, spends, borrows and rescues failed banks.'], ['Reserve bank', 'Sets the repo rate and the rules banks follow.'], ...(E.nodes.some(n => n.id === 'Rest of the world') ? [['Rest of the world', 'Buys our exports, sells us oil and goods, and lends and invests here.']] : [])].map(r => `<div><dt>${r[0]}</dt><dd>${r[1]}</dd></div>`).join('');
-$('basis').textContent = `Average of ${E.seeds} pairs of worlds with ${E.citizens.toLocaleString('en-IN')} citizens each. The shaded band shows how sure the average is. It does not include doubt about the model itself.`;
+$('basis').textContent = `Average of ${E.seeds} pairs of worlds with ${E.citizens.toLocaleString('en-IN')} citizens each. The shaded band shows how sure the average is. Another set of worlds can still land a little outside it, and it does not include doubt about the model itself.`;
 
 // ---------------------------------------------------------------- controls
 let nudge = '';

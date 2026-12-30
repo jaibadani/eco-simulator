@@ -5,6 +5,8 @@
              "Firms opening and closing": "Firms", "Owners": "Households", "City jobs": "", "Foreign investors": "Rest of the world"},
   "same_as": {"repo_shift": {"param": "repo", "add": 0.055}},
   "overrides": {
+    "pass_through": {"needs": {"repo": 0.075}},
+    "spare_capacity": {"source": "Published RBI capacity survey"}, "personal_margin": {"source": "Tuned to the published loan rate"},
     "deficit_limit": {"names": {"1.0": "No limit"}}, "debt_limit": {"names": {"10.0": "No limit"}},
     "rbi_rule": {"clears": ["repo"]}, "repo": {"clears": ["rbi_rule"]},
     "rate_saving": {"needs": {"repo": 0.075}}, "emi_extend": {"needs": {"repo": 0.075}},
