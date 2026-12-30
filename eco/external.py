@@ -206,12 +206,17 @@ def payments(w, served, fill):
     abroad = other * m * (volume * e - 1)
     tariff = other * m * volume * e * p.import_tariff
     windfall = p.export_share * m * x.export_volume * (np.exp(p.export_dollar * x.rupee) - 1)
-    windfall += p.oil_export_share * m * (x.oil / e - 1)    # refineries sell some of the oil on, at the new price
+    refined = p.oil_export_share * m * (x.oil / e - 1)      # refineries sell some of the oil on, at the new price
+    windfall += refined
     bill = oil_bill + abroad + tariff + swapped - windfall
     if bill:
         part = w.sales * w.price; part = part / part.sum()
         v = by_sector(w, OIL_IN_CHAIN if w.chain else BURNS_OIL)
-        cost = bill * part if v is None else (bill - oil_bill) * part + oil_bill * part * v
+        in_chain = v is not None and w.chain                # then the same firms sell the refined oil abroad
+        cost = bill * part if v is None else (bill - oil_bill + refined * bool(in_chain)) * part + (oil_bill - refined * bool(in_chain)) * part * v
+        if in_chain and p.oil_price:                        # fuel tax cuts and state oil companies carry what buyers do not
+            relief = (1 - p.oil_pass) * (p.oil_share - p.oil_export_share) * m * (x.oil - 1)
+            cost = cost - relief * part * v; w.gov_cash -= relief
         loan = np.maximum(cost - w.f_dep, 0)
         w.f_loan += loan; w.f_dep += loan
         w.pay_f(-cost); w.gov_cash += tariff

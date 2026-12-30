@@ -16,6 +16,7 @@ AGEING = 72                     # people age in the last 72 of them, so the calm
 FULL = dict(people=True, open_economy=True, sectors=True, finance=True,
             pass_through=0.7, personal_margin=0.05, floating_share=0.8,
             personal_holders=0.22, home_holders=0.10, wage_slope=1.0,
+            spare_capacity=0.35,    # PUBLISHED: factories used about 74% of capacity on average, RBI OBICUS survey
             debt_to_gdp=0.52)       # an aim, not a figure: the EMI limit holds the calm world near 0.42
 
 

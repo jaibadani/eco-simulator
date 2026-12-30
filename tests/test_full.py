@@ -58,3 +58,17 @@ def test_every_planned_change_runs(base):
     for what in fx.PLAN.values():
         w = base.branch(); repo = fx.change(w, what)
         for _ in range(3): assert w.step(repo)["audit_error"] < 1e-9
+
+
+def test_extra_public_spending_raises_output_and_dear_oil_does_not_sink_energy_firms():
+    # small worlds are too noisy after the second year, see eco.full_experiment for the full measurement
+    up, jobless, energy = [], [], []
+    for s in range(4):
+        w = full_world(citizens=30_000, seed=50 + s); a, b, c = w.branch(), w.branch(), w.branch()
+        b.p.extra_spending, c.p.oil_price = 0.01, 0.5
+        A, B, C = ([x.step() for _ in range(36)] for x in (a, b, c))
+        mean = lambda rows, k: np.mean([r[k] for r in rows])
+        up.append(mean(B[:12], "output") / mean(A[:12], "output") - 1)
+        jobless.append(mean(B[:24], "unemployment") - mean(A[:24], "unemployment"))
+        energy.append(mean(C[24:], "price_energy") / mean(A[24:], "price_energy"))
+    assert np.mean(up) > 0 and np.mean(jobless) < 0 and np.mean(energy) < 1.5

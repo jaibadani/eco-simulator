@@ -10,7 +10,7 @@ import numpy as np
 from .finance import crash_homes, crash_shares, hit_bank
 from .full import full_world
 
-KEYS = ("output", "price", "unemployment", "missed_households", "household_debt", "house_price", "gov_debt", "failures")
+KEYS = ("output", "cpi", "unemployment", "missed_households", "household_debt", "house_price", "gov_debt", "failures")
 POINTS = ("unemployment", "household_debt", "gov_debt")
 PLAN = {                                       # name: levers, a repo rate, or a one-off shock
     "Repo rate 6%": 0.06, "Repo rate 7.5%": 0.075, "Repo rate 9.5%": 0.095, "Repo rate 3.5%": 0.035,
