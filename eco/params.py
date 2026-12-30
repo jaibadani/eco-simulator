@@ -65,10 +65,11 @@ class Params:
     # --- firms ---
     markup: float = 0.25           # GUESS
     reprice: float = 0.20          # GUESS: share of firms changing price each month
+    price_reaction: float = 0.05   # GUESS: price cut when unsold stock is double the target
     separation: float = 0.02       # GUESS: jobs that end each month
     stock_months: float = 1.0      # GUESS: target stock, months of sales
     size_tail: float = 1.1         # GUESS: firm size inequality
-    wage_slope: float = 0.5        # GUESS: extra yearly wage growth per point of job market tightness
+    wage_slope: float = 1.5        # TUNED to published inflation response: extra yearly wage growth per point of tightness
 
     capital_months: float = 12.0   # GUESS: machines and buildings, months of sales
     wear: float = 0.08             # GUESS: capital worn out each year

@@ -125,10 +125,11 @@ class World:
         # government and reserve bank
         self.gov_cash = 0.01 * self.gdp0
         self.rb_bond = self.reserve.sum() + self.gov_cash - self.advance.sum()
-        # three dials that calibrate() tunes to published figures, then leaves alone
+        # dials that calibrate() tunes to published figures, then leaves alone
         self.hardship_chance = 0.004
         self.hardship = np.zeros(H, bool)
         self.credit_pace = 1.0
+        self.normal_slack = p.unemployment                  # job market slack at which wages follow the trend
         inf = own[self.job == -2].sum()
         self.informal_share = inf / (inf + 0.8 * (self.sales * self.price).sum())
         self.self_luck = np.zeros(W)
@@ -176,14 +177,15 @@ class World:
     def branch(self): return copy.deepcopy(self)
 
     def calibrate(self, months=180):
-        """Run a calm world, nudging three dials until it matches three published figures:
+        """Run a calm world, nudging four dials until it matches three published figures:
         unemployment, household debt and bad loans. After this the dials never move again."""
         p = self.p
         for m in range(months):
             r = self.step()
             if m >= months - 24: continue                   # last two years: hands off
             pull = 1 / (1 + m / 60)                         # big nudges first, then smaller ones
-            gap = np.clip(self.slack - p.unemployment, -0.05, 0.05)
+            gap = np.clip(self.slack - self.normal_slack, -0.05, 0.05)
+            if m > 60: self.normal_slack += 0.03 * pull * np.clip(p.unemployment - r["unemployment"], -0.03, 0.03)
             self.public *= 1 + 0.12 * pull * gap
             self.credit_pace += 0.03 * pull * ((p.debt_to_gdp / r["household_debt"]) ** 2 - self.credit_pace)
             self.hardship_chance *= 1 + 0.05 * pull * np.clip(1 - r["bad_loans"] / p.bad_loans, -1, 1)
@@ -322,7 +324,7 @@ class World:
         basket = (spend - informal) / p.shops
         order = np.bincount(self.shop.ravel(), np.repeat(basket, p.shops), F)
         cost_b = p.bank_cost / 12 * self.loans()
-        lean = 1 + p.stabiliser * np.clip(self.slack - p.unemployment, -0.1, 0.1)
+        lean = 1 + p.stabiliser * np.clip(self.slack - self.normal_slack, -0.1, 0.1)
         public = self.public * trend * lean                 # government leans against booms and slumps
         # firms replace worn machines and move towards the capital they want; dearer loans mean less
         wear = p.wear / 12
@@ -375,8 +377,8 @@ class World:
         self.f_loan += top_up; self.f_dep += top_up         # keeps working-capital debt in line
         change = u_price < p.reprice
         gap = np.clip(self.stock / np.maximum(p.stock_months * self.sales, 1), 0.5, 1.5) - 1
-        self.price[change] = (self.wage_index * (1 + p.markup) * (1 - 0.05 * gap))[change]
-        tight = np.clip(p.unemployment - self.slack, -0.1, 0.1)
+        self.price[change] = (self.wage_index * (1 + p.markup) * (1 - p.price_reaction * gap))[change]
+        tight = np.clip(self.normal_slack - self.slack, -0.1, 0.1)
         self.wage_index *= 1 + (p.inflation_trend + p.wage_slope * tight) / 12
 
         # 7. banks: other income, owners, reserves, failures
