@@ -20,7 +20,7 @@ def mean(rows, key, last=12): return np.mean([r[key] for r in rows[-last:]])
 
 def test_switched_off_nothing_changes():
     """Finance levers must not matter while the switch is off."""
-    a = World(Params(citizens=20_000, seed=2)); b = World(Params(citizens=20_000, seed=2, ltv_max=0.5, slr=0.4, upi_mdr=0.02, bailout=0))
+    a = World(Params(citizens=20_000, seed=2)); b = World(Params(citizens=20_000, seed=2, ltv_max=0.5, upi_mdr=0.02, bailout=0))
     assert [a.step(0.07) for _ in range(24)] == [b.step(0.07) for _ in range(24)]
 
 
@@ -43,8 +43,8 @@ def test_same_month_same_luck(base):
     assert a == b
 
 
-EXTREMES = [dict(ltv_max=0.3), dict(ltv_max=1.0, stamp_duty=0.0), dict(stamp_duty=0.3), dict(slr=0.6), dict(crr=0.2), dict(capital_min=0.2),
-            dict(rw_personal=4.0, rw_firm=3.0), dict(interbank_freeze=1.0, last_resort=0.0, crr=0.15), dict(moratorium=1.0),
+EXTREMES = [dict(ltv_max=0.3), dict(ltv_max=1.0, stamp_duty=0.0), dict(stamp_duty=0.3), dict(crr=0.2), dict(capital_min=0.2),
+            dict(rw_personal=4.0, rw_firm=3.0), dict(interbank_freeze=1.0, last_resort=0.0, crr=0.15), 
             dict(foreclosure=1.0, forced_discount=0.8), dict(foreign_flow=-0.1), dict(foreign_flow=0.05), dict(stock_tax=0.05, trend_chasers=1.5),
             dict(upi_mdr=0.1), dict(upi_user_fee=0.05), dict(upi_outage=1.0, cash_fallback=0.0), dict(fintech_rate_cap=0.0),
             dict(data_sharing=1.0, fintech_rate_cap=0.16), dict(bailout=0.0, insured_limit=0.0), dict(repo_rate=0.25)]
@@ -111,7 +111,6 @@ def test_directions(base):
     assert up("upi_users", upi_user_fee=0.005) < -0.5
     assert up("output", upi_outage=0.5) < -0.02
     assert up("fin_new", fintech_rate_cap=0.18) < 0
-    assert up("missed_households", moratorium=1.0) < -0.5
     assert up("fin_loss", data_sharing=1.0) < -0.1
 
 

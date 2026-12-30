@@ -110,9 +110,6 @@ class Params:
     rw_personal: float = 1.25      # PUBLISHED: risk weight, consumer credit
     rw_firm: float = 1.0           # GUESS: risk weight, firm loans
     rw_fintech: float = 1.0        # GUESS: risk weight, bank loans to fintech lenders
-    slr: float = 0.18              # PUBLISHED: safe assets banks must hold, share of deposits
-    safe_assets: float = 0.26      # GUESS: safe assets banks hold in calm times, share of deposits
-    moratorium: float = 0.0        # share of borrowers short of cash who may skip EMIs (interest still runs)
     # interbank lending, failures and runs
     interbank_freeze: float = 0.0  # share of normal lending between banks that has dried up
     interbank_spread: float = 0.001 # GUESS: over repo
@@ -147,6 +144,7 @@ class Params:
     trend_chasers: float = 0.5     # GUESS: how strongly recent price moves feed on themselves
     market_noise: float = 0.04     # GUESS: monthly news shocks
     foreign_flow: float = 0.0      # net foreign buying each month, share of market value
+    outflow_shares: float = 0.5    # GUESS: part of `capital_outflow` (external) that is share sales
     flow_impact: float = 5.0       # PUBLISHED: % price rise when 1% of the market is bought
     stock_tax: float = 0.001       # PUBLISHED: securities transaction tax on delivery trades
     stock_turnover: float = 0.8    # GUESS: shares traded in a year, share of market value

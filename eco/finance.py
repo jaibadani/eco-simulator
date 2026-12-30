@@ -27,7 +27,6 @@ def start(w):
     w.house = np.where(owns, np.maximum(worth, 1.5 * w.home), 0)    # units of housing
     w.house_supply = w.home_cash = None                             # set by the first month's demand
     w.home_pace = 5.0                                               # few can afford to buy; tuned by calibrate()
-    w.safe_scale = 1.0                                              # Eco's public debt is smaller than India's
     w.forced = 0.0                                                  # recent forced sales, share of normal listings
     w.house_slow = w.house_real = 1.0                               # the price people are used to, usual real price
 
@@ -41,7 +40,7 @@ def start(w):
 
     w.ib_line = w.interbank > 0                                     # who has a lending relationship with whom
     w.fear = 0.0
-    w.holiday_rank, w.consent_rank = g.random(H), g.random(H)       # who takes a payment holiday or shares data first
+    w.consent_rank = g.random(H)                                    # who shares bank data first
     w.upi_taste = g.normal(0, 1, H)
     w.upi = g.random(H) < p.upi_share
     w.fx = dict.fromkeys(OUTPUTS, 0.0)                              # this month's figures for the monthly row
@@ -57,8 +56,6 @@ def tune(w, pull):
     target = (1 - p.personal_share) * (w.home + w.pers).sum()
     w.home_pace *= 1 + 0.05 * pull * np.clip(target / max(w.home.sum(), 1) - 1, -0.5, 0.5)
     w.home_pace = min(w.home_pace, 20.0)
-    safe = (w.reserve + w.bond).sum() / w.deposits().sum()
-    w.safe_scale *= np.exp(0.1 * pull * np.log(p.safe_assets / max(safe * w.safe_scale, 1e-3)))
     w.house_supply *= np.exp(0.2 * pull * w.house_gap)
     w.home_cash += 0.1 * pull * (w.home_wish * (1 / p.home_loan_buyers - 1) / w.gdp_smooth - w.home_cash)
     w.house_real += 0.05 * pull * (w.house_price / _level(w) - w.house_real)
@@ -120,7 +117,6 @@ def loan_supply(w, ratio):
     supply = np.clip(1 - p.capital_squeeze * gap, 0, 1)
     supply *= np.clip((ratio - p.capital_min) / max(p.capital_buffer + p.ccyb, 1e-9), 0, 1)
     dep = np.maximum(w.deposits(), 1)
-    supply *= np.clip(w.safe_scale * (w.reserve + w.bond) / dep / max(p.slr, 1e-9), 0, 1)      # too few safe assets
     supply *= np.clip(1 - p.window_stigma * w.advance / dep, 0, 1)              # leaning on the reserve bank
     w.fx["loan_supply"] = float(supply @ dep / dep.sum())
     return supply
@@ -242,8 +238,10 @@ def _share_prices(w, payout, rate):
     if w.stock_scale is None: w.stock_scale = w.stock_cap / value
     g0 = p.inflation_trend / 12
     chase = p.trend_chasers * np.exp(-p.tax_calms * (p.stock_tax - 0.001))
+    outflow = getattr(getattr(w, "x", None), "outflow", 0.0)         # yearly, share of GDP, from eco/external.py if present
+    flow = p.foreign_flow - p.outflow_shares * outflow * w.gdp_smooth / w.stock_cap
     g = (g0 + 0.1 * np.log(w.stock_scale * value / w.stock_cap) + min(chase, 0.95) * (w.stock_growth - g0)
-         + p.flow_impact * p.foreign_flow + p.market_noise * w.fin_draw["noise"])
+         + p.flow_impact * flow + p.market_noise * w.fin_draw["noise"])
     g = float(np.clip(g, -0.5, 0.5))
     w.stock_growth += (g - w.stock_growth) / 3
     w.stock_cap *= np.exp(g)

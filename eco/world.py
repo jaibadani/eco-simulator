@@ -311,9 +311,7 @@ class World:
             ok = (bal > 0) & (self.dep - needs >= due)
             cost = bal * rate / 12
             late_now = (bal > 0) & ~ok
-            pause = late_now & (self.holiday_rank < p.moratorium) if p.finance and p.moratorium else np.zeros(H, bool)  # hook: finance
-            late_now = late_now & ~pause
-            grow = pause | late_now & (miss < p.miss_npa)           # unpaid interest is added to the loan
+            grow = late_now & (miss < p.miss_npa)           # unpaid interest is added to the loan
             self.dep -= due * ok
             self.equity += self.by_h(cost * (ok | grow))
             bal = bal + np.where(ok, cost - due, 0) + cost * grow

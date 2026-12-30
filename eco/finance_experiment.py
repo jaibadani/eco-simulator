@@ -14,8 +14,8 @@ from .world import World
 LEVERS = {   # values to try; the default is the untouched world
     "repo": [0.035, 0.075, 0.095],
     "capital_min": [0.07, 0.11, 0.13], "ccyb": [0.01, 0.025], "rw_home": [0.20, 0.50, 0.75], "rw_personal": [1.0, 1.5, 2.0],
-    "rw_firm": [0.8, 1.2, 1.5], "rw_fintech": [0.75, 1.25, 1.5], "slr": [0.10, 0.25, 0.30], "crr": [0.02, 0.045, 0.06],
-    "interbank_freeze": [0.5, 1.0], "last_resort": [0.5, 0.0], "moratorium": [0.5, 1.0],
+    "rw_firm": [0.8, 1.2, 1.5], "rw_fintech": [0.75, 1.25, 1.5],
+    "interbank_freeze": [0.5, 1.0], "last_resort": [0.5, 0.0],
     "ltv_max": [0.6, 0.7, 0.9], "stamp_duty": [0.0, 0.03, 0.10], "foreclosure": [0.0, 0.6, 1.0], "emi_limit": [0.4, 0.6],
     "house_momentum": [0.8, 0.95],
     "foreign_flow": [-0.01, -0.005, 0.005, 0.01], "stock_tax": [0.0, 0.005, 0.01], "equity_premium": [0.04, 0.07],
