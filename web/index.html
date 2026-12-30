@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Eco economy simulator</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="A simulated economy of up to 10 million citizens. Change the interest rate and see which households fall behind on their loans.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anek+Latin:wdth,wght@75..125,400..800&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#results">Skip to results</a>
+<header class="hero">
+  <nav aria-label="Sections"><strong>Eco</strong><a href="#results">Results</a><a href="#why">Why</a><a href="#credit">Credit model</a><a href="#trust">Can I trust it?</a><a href="#how">How it works</a></nav>
+  <div class="stage">
+    <div class="control">
+      <h1>Raise the interest rate. See who falls behind.</h1>
+      <p>Each dot is a simulated household with a loan, grouped around its bank. Move the repo rate and compare with an identical world where it stayed at 5.5%.</p>
+      <label for="rate">Repo rate <output id="rateOut" for="rate">9.5%</output></label>
+      <input id="rate" type="range" min="0" max="10" step="1" value="10">
+      <div class="ends"><span>4.5%</span><span>9.5%</span></div>
+      <p id="headline" class="headline" aria-live="polite"></p>
+      <p id="sure" class="small"></p>
+    </div>
+    <div class="map">
+      <canvas id="map" role="img" aria-label="Map of 900 simulated households around 20 banks"></canvas>
+      <ul class="key"><li><i class="k new"></i><span id="nNew"></span> behind this month only because of the change</li><li><i class="k old"></i><span id="nOld"></span> behind either way</li><li><i class="k spared"></i><span id="nSpared"></span> kept up only because of the change</li></ul>
+      <div class="play"><button id="play" type="button">Play</button><label for="month">Month <output id="monthOut">18</output></label><input id="month" type="range" min="1" max="36" value="18"></div>
+    </div>
+  </div>
+</header>
+
+<section class="house" aria-labelledby="hh">
+  <div><h2 id="hh">Follow one household</h2><p>Tap any dot, or let Eco pick one that the change pushed behind.</p><button id="pick" type="button">Pick an affected household</button></div>
+  <div id="story" aria-live="polite"></div>
+</section>
+
+<main>
+<section id="results">
+  <h2>What happens to the economy</h2>
+  <p class="lead">Average of 24 pairs of worlds with 100,000 citizens each. The shaded band shows how sure the average is. It does not include doubt about the model itself.</p>
+  <div class="tabs" role="group" aria-label="Choose a measure" id="tabs"></div>
+  <figure><figcaption id="chartTitle"></figcaption><svg id="chart" role="img" aria-labelledby="chartTitle"></svg><div id="tip" hidden></div></figure>
+  <details><summary>Show the numbers for every rate</summary><div class="scroll"><table id="table"></table></div></details>
+</section>
+
+<section class="two">
+  <div><h2>Who falls behind</h2><p>Extra households missing an EMI, for every 1,000 borrowers in each income group, in year 2.</p><div id="groups" class="bars"></div></div>
+  <div id="why"><h2>Why they fall behind</h2><p>Repo rate at 7.5%, with only one route switched on at a time. Change in households missing an EMI.</p><div id="routes" class="bars"></div><p class="small">Higher EMIs on old loans matter least. Smaller new loans and lower investment cut spending, and then jobs. The routes do not add up to the total because they affect each other.</p></div>
+</section>
+
+<section id="credit" class="lavender"><div class="inner">
+  <h2>Could a lender pick safer borrowers?</h2>
+  <p class="lead">A model trained on simulated loans, tested in four worlds it never saw, against a plain credit score.</p>
+  <label for="approve">Approve the safest <output id="approveOut"></output> of 1,000 applicants</label>
+  <input id="approve" type="range" min="1" max="10" value="8">
+  <div id="credits" class="bars big"></div>
+  <p id="creditText" class="headline"></p>
+  <p class="small">Default here means missing three EMIs in a row. The model also sees income and savings, which a real lender could check only with the borrower's consent. Simulated people are easier to predict than real ones, so expect a smaller gain in real life.</p>
+</div></section>
+
+<section id="trust">
+  <h2>Can I trust it?</h2>
+  <p class="lead">Partly. Eco explains how a rate change can spread. It does not forecast India.</p>
+  <div class="scroll"><table class="stack checks"><thead><tr><th>Check</th><th>Eco</th><th>Published or expected</th><th>Verdict</th></tr></thead><tbody id="checks"></tbody></table></div>
+  <p class="small">Growth and inflation are compared with <a href="https://econpapers.repec.org/paper/pramprapa/70631.htm">a published estimate for India</a>. One wage setting was tuned towards the inflation figure, so inflation is not an independent check.</p>
+  <h3>The guesses that matter most</h3>
+  <p>Many settings are my guesses. I moved 33 of them one at a time. More households fell behind in all 670 worlds, but the size changed a lot. Each bar shows the range for a rise to 9.5%.</p>
+  <div id="guesses" class="ranges"></div>
+  <h3>Does size matter?</h3>
+  <div id="sizes" class="sizes"></div>
+</section>
+
+<section id="how">
+  <h2>How it works</h2>
+  <div class="two flat">
+    <div><h3>Who is in the world</h3><dl id="who"></dl></div>
+    <div><h3>What happens each month</h3><ol><li>Firms set prices, hire or lay off workers, and pay wages.</li><li>Households pay for basic needs, then their EMIs. Some cannot.</li><li>Banks decide who gets a new loan and how large it is.</li><li>Households shop. Firms order new machines.</li><li>The government taxes, pays and borrows.</li><li>Banks take their losses. A bank with no capital left fails, and its lenders lose money.</li><li>Every rupee is checked. If any appears or vanishes, the run stops.</li></ol></div>
+  </div>
+  <h3>What is missing</h3>
+  <p>There is no housing market, foreign trade or separate farming. Banks raise EMIs when rates rise, while real banks often lengthen the loan. No real person's data is used anywhere.</p>
+  <h3>Run it yourself</h3>
+  <p>The code, tests and a report for every step are in <a href="https://github.com/jaibadani/eco-simulator">the GitHub repository</a>, which is private for now.</p>
+</section>
+</main>
+<footer><div><strong>Eco</strong><span>A college project. Every number comes from the simulation unless a source is named.</span></div></footer>
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

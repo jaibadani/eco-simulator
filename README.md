@@ -40,6 +40,12 @@ Eco can also add fintech lenders and a credit bureau. A logistic regression trai
 
 Each step has a report in [docs/reports](docs/reports).
 
+## See it
+
+Open [web/index.html](web/index.html) in a browser after downloading the repository. Nothing to install.
+
+![The website](results/website.png)
+
 ## Run it
 
 ```bash
@@ -55,6 +61,7 @@ python -m eco.scale 10000000                        # 10 million citizens, about
 python -m eco.scale_report                          # compare world sizes
 python -m eco.credit                                # train and test the credit model
 python -m eco.fintech_experiment                    # compare lending rules, about 2 minutes
+python -m eco.web_data                              # rebuild the website's data, about 2 minutes
 python -m eco.report                                # redraw the charts
 python -m pytest tests                              # the checks
 ```
@@ -72,7 +79,8 @@ python -m pytest tests                              # the checks
 | `eco/scale.py`, `eco/scale_report.py` | Runs and compares world sizes |
 | `eco/credit.py`, `eco/fintech_experiment.py` | Credit model and lending rules |
 | `eco/report.py` | Charts and summary table |
-| `app.py` | Dashboard |
+| `web/`, `eco/web_data.py` | The website and the script that fills it |
+| `app.py` | Dashboard that runs the model live |
 | `tests/` | Money adds up, calm stays calm, a failed bank hits its lenders |
 | `docs/plan.md` | The full project plan |
 
