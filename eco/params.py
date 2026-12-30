@@ -63,12 +63,18 @@ class Params:
     personal_holders: float = 0.35 # GUESS
 
     # --- firms ---
-    markup: float = 0.15           # GUESS
+    markup: float = 0.25           # GUESS
     reprice: float = 0.20          # GUESS: share of firms changing price each month
     separation: float = 0.02       # GUESS: jobs that end each month
     stock_months: float = 1.0      # GUESS: target stock, months of sales
     size_tail: float = 1.1         # GUESS: firm size inequality
     wage_slope: float = 0.5        # GUESS: extra yearly wage growth per point of job market tightness
+
+    capital_months: float = 12.0   # GUESS: machines and buildings, months of sales
+    wear: float = 0.08             # GUESS: capital worn out each year
+    invest_reaction: float = 0.5   # GUESS: % less capital wanted when its yearly cost rises 1%
+    invest_months: float = 48.0    # GUESS: months to close the gap to the capital they want
+    invest_loan_share: float = 0.3 # GUESS: part of investment paid with new loans
 
     # --- networks ---
     social_links: int = 12         # GUESS

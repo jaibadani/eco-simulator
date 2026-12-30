@@ -14,6 +14,11 @@ def emi(balance, yearly_rate, months):
     return balance * r / (1 - (1 + r) ** -n)
 
 
+# emi: floating home loans | credit: size of new loans | firms: loan cost and investment
+# money: what savers, banks and government earn or pay
+ALL = ("emi", "credit", "firms", "money")
+
+
 class World:
     # ------------------------------------------------------------------ setup
     def __init__(self, p: Params):
@@ -95,6 +100,8 @@ class World:
         # firm loans
         self.f_loan = wagebill * 4.0
         self.f_miss = np.zeros(F, int)
+        self.sales_slow = self.sales.copy()
+        self.capital = p.capital_months * self.sales        # machines, in units of goods
 
         # deposits, then bank balance sheets that add up
         borrower = (self.home + self.pers) > 0
@@ -175,15 +182,17 @@ class World:
         for m in range(months):
             r = self.step()
             if m >= months - 24: continue                   # last two years: hands off
+            pull = 1 / (1 + m / 60)                         # big nudges first, then smaller ones
             gap = np.clip(self.slack - p.unemployment, -0.05, 0.05)
-            self.public *= 1 + 0.08 * gap
-            self.credit_pace += 0.02 * ((p.debt_to_gdp / r["household_debt"]) ** 4 - self.credit_pace)
-            self.hardship_chance *= 1 + 0.04 * np.clip(1 - r["bad_loans"] / p.bad_loans, -1, 1)
-            self.hardship_chance = min(self.hardship_chance, 0.03)
+            self.public *= 1 + 0.12 * pull * gap
+            self.credit_pace += 0.03 * pull * ((p.debt_to_gdp / r["household_debt"]) ** 2 - self.credit_pace)
+            self.hardship_chance *= 1 + 0.05 * pull * np.clip(1 - r["bad_loans"] / p.bad_loans, -1, 1)
+            self.hardship_chance = min(self.hardship_chance, 0.05)
         return self
 
     # -------------------------------------------------------------- one month
-    def step(self, repo=None):
+    def step(self, repo=None, channels=ALL):
+        """`channels` lists the routes a rate change may take. Leave one out to see what it adds."""
         p, H, F, B, W = self.p, self.H, self.F, self.B, self.W
         # Same seed + same month = same luck, so two worlds differ only by the shock.
         luck = np.random.default_rng([p.seed, self.t])
@@ -201,15 +210,19 @@ class World:
         repo = self.repo_path[-1] if repo is None else repo
         self.repo_path.append(repo)
         late = self.repo_path[max(len(self.repo_path) - 1 - p.rate_lag, 0)]
-        self.home_rate = np.where(self.floating, late + p.home_margin, self.home_rate)
-        firm_rate = late + p.firm_margin
+        old = p.repo
+        if "emi" in channels:
+            self.home_rate = np.where(self.floating, late + p.home_margin, self.home_rate)
+        firm_rate = (late if "firms" in channels else old) + p.firm_margin
+        lend_repo = repo if "credit" in channels else old
+        money_repo = repo if "money" in channels else old
 
         # 3. firms plan output, fire, hire, produce
         self.job[(self.job >= 0) & (u_quit < p.separation)] = -1
         ratio = self.capital_ratio()
         can_lend = ratio > p.capital_min
         want = np.maximum(self.sales + (p.stock_months * self.sales - self.stock) / 6, 0)
-        credit = np.maximum(4 * self.sales * self.price - self.f_loan, 0) * can_lend[self.f_bank]
+        credit = np.maximum(6 * self.sales * self.price - self.f_loan, 0) * can_lend[self.f_bank]
         want = np.minimum(want, 0.98 * (self.f_dep + credit) / self.wage_index)
         have = np.bincount(self.job[self.job >= 0], self.skill[self.job >= 0], F)
         goal = np.where(want < have, have + (want - have) / 3, want)
@@ -246,7 +259,7 @@ class World:
         poor = self.income <= np.quantile(self.income, 0.2)
         gift = p.transfer * trend * poor
         self.pay_h(gift); self.gov_cash -= gift.sum()
-        interest = self.dep * p.deposit_share * repo / 12
+        interest = self.dep * p.deposit_share * money_repo / 12
         self.dep += interest; self.equity -= self.by_h(interest)
         income = pay - tax + gift + interest + self._last_other
         self._last_other = 0
@@ -284,10 +297,10 @@ class World:
         fit = (self.barred == 0) & ~missed & can_lend[self.h_bank] & (self.income > 2 * plain)
         def lend(u, z, bal, chance, mult, rate, term, room):
             cap = room / emi(1.0, rate, term)
-            size = np.minimum(mult * self.income * z * emi(1.0, self.p.repo + (rate - repo), term)
+            size = np.minimum(mult * self.income * z * emi(1.0, self.p.repo + (rate - lend_repo), term)
                               / emi(1.0, rate, term), cap)
             return np.where(fit & (bal == 0) & (u < chance) & (room > 0), size, 0)
-        r_home, r_pers = repo + p.home_margin, repo + p.personal_margin
+        r_home, r_pers = lend_repo + p.home_margin, lend_repo + p.personal_margin
         new_home = lend(u_home, z_home, self.home, self.chance_home, self.home_mult, r_home, p.home_term, room)
         new_pers = lend(u_pers, z_pers, self.pers, self.chance_pers, self.pers_mult, r_pers, p.personal_term,
                         room - emi(new_home, r_home, p.home_term))
@@ -311,7 +324,17 @@ class World:
         cost_b = p.bank_cost / 12 * self.loans()
         lean = 1 + p.stabiliser * np.clip(self.slack - p.unemployment, -0.1, 0.1)
         public = self.public * trend * lean                 # government leans against booms and slumps
-        block = new_home.sum() + public + cost_b.sum()
+        # firms replace worn machines and move towards the capital they want; dearer loans mean less
+        wear = p.wear / 12
+        cost_now = firm_rate - p.inflation_trend + p.wear
+        cost_ref = old + p.firm_margin - p.inflation_trend + p.wear
+        wanted = p.capital_months * self.sales_slow * (cost_now / cost_ref) ** -p.invest_reaction
+        buy = np.maximum(wear * self.capital + (wanted - self.capital) / p.invest_months, 0) * level * (1 + p.markup)
+        borrow = p.invest_loan_share * buy * can_lend[self.f_bank]
+        own = np.minimum(buy * (1 - p.invest_loan_share), 0.5 * self.f_dep)
+        invest = borrow + own
+        self.f_loan += borrow; self.f_dep += borrow
+        block = new_home.sum() + public + cost_b.sum() + invest.sum()
         orders = (order + block * self.weight) / self.price
         fill = np.minimum(1, self.stock / np.maximum(orders, 1e-9))
         units = orders * fill
@@ -321,6 +344,8 @@ class World:
         self.pay_h(-(got + informal + new_home * served))
         self.gov_cash -= public * served
         self.equity -= cost_b * served; self.reserve -= cost_b * served
+        self.pay_f(-invest * served)
+        self.capital += invest * served / (level * (1 + p.markup)) - wear * self.capital
         revenue = units * self.price
         vat = p.sales_tax * order * fill
         self.pay_f(revenue - vat); self.gov_cash += vat.sum()
@@ -329,6 +354,7 @@ class World:
         self.pay_h(earned)
         self._last_other = earned.copy()
         self.sales += 0.2 * (orders - self.sales)
+        self.sales_slow += (orders - self.sales_slow) / 36  # firms invest for the long run
 
         # 6b. firms: interest, repayment, profit tax, dividends
         f_int = self.f_loan * firm_rate / 12
@@ -341,13 +367,12 @@ class World:
         profit = revenue - vat - bill - f_int
         ptax = np.minimum(p.profit_tax * np.maximum(profit, 0), self.f_dep)
         self.pay_f(-ptax); self.gov_cash += ptax.sum()
-        spare = np.maximum(self.f_dep - 2 * bill, 0) * 0.3
-        repay = np.minimum(self.f_loan / 36, spare)
+        repay = np.minimum(self.f_loan / 48, 0.5 * self.f_dep)
         self.f_dep -= repay; self.f_loan -= repay
-        dividend = spare - repay
+        dividend = np.maximum(self.f_dep - 2 * bill, 0) * 0.3
         self.pay_f(-dividend)
-        invest = np.maximum(4 * bill - self.f_loan, 0) / 36 * can_lend[self.f_bank]
-        self.f_loan += invest; self.f_dep += invest         # keeps working-capital debt in line
+        top_up = np.maximum(3 * bill - self.f_loan, 0) / 48 * can_lend[self.f_bank]
+        self.f_loan += top_up; self.f_dep += top_up         # keeps working-capital debt in line
         change = u_price < p.reprice
         gap = np.clip(self.stock / np.maximum(p.stock_months * self.sales, 1), 0.5, 1.5) - 1
         self.price[change] = (self.wage_index * (1 + p.markup) * (1 - 0.05 * gap))[change]
@@ -355,12 +380,12 @@ class World:
         self.wage_index *= 1 + (p.inflation_trend + p.wage_slope * tight) / 12
 
         # 7. banks: other income, owners, reserves, failures
-        bond_rate = repo + p.bond_margin
+        bond_rate = money_repo + p.bond_margin
         coupon = self.bond * bond_rate / 12
         self.reserve += coupon; self.equity += coupon; self.gov_cash -= coupon.sum()
         need = p.crr * self.deposits()
-        extra = np.maximum(self.reserve - need, 0) * (repo - p.sdf_gap) / 12
-        charge = self.advance * (repo + p.msf_gap) / 12
+        extra = np.maximum(self.reserve - need, 0) * (money_repo - p.sdf_gap) / 12
+        charge = self.advance * (money_repo + p.msf_gap) / 12
         net = extra - charge                                # reserve bank passes its profit to government
         self.reserve += net; self.equity += net; self.gov_cash -= net.sum()
         surplus = np.maximum(self.equity - p.capital_start * self.rwa(), 0) / 2
@@ -402,7 +427,8 @@ class World:
             emi_share=paid_emi.sum() / income.sum(), capital=(ratio * self.rwa()).sum() / self.rwa().sum(),
             weakest_bank=ratio.min(), failures=fails, gov_debt=(self.bond.sum() + self.rb_bond) / (12 * self.gdp_smooth),
             advances=self.advance.sum() / (12 * self.gdp_smooth), new_loans=(new_home + new_pers).sum() / level,
-            confidence=self.confidence.mean(), audit_error=err)
+            investment=(invest * served).sum() / level, firm_debt=self.f_loan.sum() / (12 * self.gdp_smooth),
+            firm_missed=float((self.f_miss > 0).mean()), public=public * served / gdp, confidence=self.confidence.mean(), audit_error=err)
         n_missed = np.bincount(self.group, missed, 10); n_has = np.bincount(self.group, has, 10)
         for i in range(10):
             row[f"missed_g{i + 1}"] = n_missed[i]; row[f"borrowers_g{i + 1}"] = n_has[i]

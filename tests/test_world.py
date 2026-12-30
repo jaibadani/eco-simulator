@@ -51,3 +51,22 @@ def test_failed_bank_hits_its_lenders_and_books_still_balance(calm):
     assert w._bank_failures() >= 1
     assert (w.equity[lenders] < before[lenders]).any()
     w.audit()
+
+
+def test_rate_rise_hurts_and_rate_cut_helps(calm):
+    """Averaged over a year, the direction must be right for both."""
+    def year(to):
+        w = calm.branch()
+        rows = [w.step(to) for _ in range(24)][12:]
+        return {k: np.mean([r[k] for r in rows]) for k in ("unemployment", "output", "new_loans", "investment")}
+    cut, same, rise = year(0.035), year(0.055), year(0.095)
+    assert cut["unemployment"] < same["unemployment"] < rise["unemployment"]
+    for k in ("output", "new_loans", "investment"):
+        assert cut[k] > same[k] > rise[k]
+
+
+def test_closed_routes_mean_no_effect(calm):
+    a, b = calm.branch(), calm.branch()
+    for _ in range(6):
+        x, y = a.step(0.055), b.step(0.095, channels=())
+        assert {k: v for k, v in x.items() if k != "repo"} == {k: v for k, v in y.items() if k != "repo"}

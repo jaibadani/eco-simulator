@@ -1,4 +1,5 @@
 """Turn results/rate_rise.csv into two charts and a small table.   python -m eco.report"""
+import os
 import numpy as np, pandas as pd
 import matplotlib; matplotlib.use("Agg")
 import matplotlib.pyplot as plt
@@ -9,10 +10,11 @@ BLUES = ["#84b9f3", "#257de0", "#0e3d7e"]
 
 def effects(d):
     """Difference between each world and its own no-change twin, per seed and month."""
-    calm = d.repo_to.min()
+    calm = d[d.route == "calm"].repo_to.iloc[0]
     key = ["seed", "month"]
-    base = d[d.repo_to == calm].set_index(key).drop(columns="repo_to")
-    return base, {to: d[d.repo_to == to].set_index(key).drop(columns="repo_to") - base
+    d = d.set_index(key)
+    base = d[d.route == "calm"].drop(columns=["repo_to", "route"])
+    return base, {to: d[(d.repo_to == to) & (d.route == "all")].drop(columns=["repo_to", "route"]) - base
                   for to in sorted(d.repo_to.unique()) if to != calm}, calm
 
 
@@ -28,11 +30,11 @@ def style(ax):
 
 def table(base, diff):
     names = {"missed_households": "Households missing an EMI", "bad_loans": "Bad loans, share of household loans",
-             "unemployment": "Unemployment", "new_loans": "New household loans", "output": "Output",
+             "unemployment": "Unemployment", "new_loans": "New household loans", "investment": "Firm investment", "output": "Output",
              "capital": "Bank capital ratio", "failures": "Bank failures"}
     rows = []
     for k, label in names.items():
-        relative = k in ("missed_households", "new_loans", "output")
+        relative = k in ("missed_households", "new_loans", "investment", "output")
         level = base[k].mean()
         row = {"Year 2 effect": label}
         for to, x in diff.items():
@@ -42,6 +44,31 @@ def table(base, diff):
             else: row[f"to {to:.2%}"] = f"{m * 100:+.3f} points (±{c * 100:.3f})"
         rows.append(row)
     return pd.DataFrame(rows)
+
+
+def routes(src):
+    """Which route carries the damage? Each bar lets the rate change act through one route only."""
+    if not os.path.exists(src): return
+    d = pd.read_csv(src).set_index(["seed", "month"])
+    base = d[d.route == "calm"]
+    to = d[d.route != "calm"].repo_to.iloc[0]
+    names = {"all": "All routes together", "credit": "New loans get smaller", "firms": "Firms invest less",
+             "emi": "EMIs on old loans rise", "money": "Savers and lenders earn more"}
+    vals = {}
+    for k in names:
+        x = (d[d.route == k].missed_households - base.missed_households).unstack().loc[:, 13:24].mean(axis=1)
+        m, c = mean_ci(x); vals[k] = (m / base.missed_households.mean() * 100, c / base.missed_households.mean() * 100)
+    fig, ax = plt.subplots(figsize=(9, 4.4)); style(ax); ax.grid(axis="y", visible=False); ax.grid(axis="x", color=GRID, lw=0.8)
+    y = range(len(names))[::-1]
+    ax.barh(y, [v[0] for v in vals.values()], xerr=[v[1] for v in vals.values()], height=0.55, color=BLUES[1],
+            error_kw=dict(ecolor=INK, elinewidth=1, capsize=3))
+    ax.axvline(0, color=QUIET, lw=1); ax.set_yticks(y, names.values(), color=INK)
+    ax.xaxis.set_major_formatter(lambda v, _: f"{v:+.0f}%" if v else "0")
+    ax.set_title("Lost jobs and spending do more harm than higher EMIs", loc="left", color=INK, weight="bold", pad=30)
+    ax.text(0, 1.04, f"Change in households missing an EMI, year 2, rate raised to {to * 100:g}%", transform=ax.transAxes, color=QUIET)
+    fig.text(0.01, 0.01, "Simulated. Each bar lets the rate act through one route only; whiskers are 95% ranges.", color=QUIET, fontsize=9)
+    fig.tight_layout(rect=(0, 0.03, 1, 1)); fig.savefig("results/by_route.png", dpi=160); plt.close(fig)
+    print({k: f"{m:+.1f}±{c:.1f}%" for k, (m, c) in vals.items()})
 
 
 def main(src="results/rate_rise.csv"):
@@ -83,6 +110,7 @@ def main(src="results/rate_rise.csv"):
     fig.text(0.01, 0.01, f"Simulated. {n} paired runs; bars show the average, whiskers its 95% range.", color=QUIET, fontsize=9)
     fig.tight_layout(rect=(0, 0.03, 1, 1)); fig.savefig("results/by_income.png", dpi=160); plt.close(fig)
 
+    routes("results/by_channel.csv")
     t = table(base, diff); t.to_csv("results/summary.csv", index=False)
     print(t.to_string(index=False))
     cal = base[["unemployment", "household_debt", "bad_loans", "capital"]].mean()
