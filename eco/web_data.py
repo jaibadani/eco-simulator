@@ -129,12 +129,12 @@ def one_world(job):
     """Run every plan in one seed's world."""
     seed, world, how, cols, plans = job
     base = World(Params(seed=seed, **world)).calibrate(240)
-    out, groups, fails = np.zeros((len(plans), MONTHS, len(cols))), np.zeros((len(plans), 10)), np.zeros(len(plans), int)
+    out, groups, fails = np.zeros((len(plans), MONTHS, len(cols))), np.zeros((len(plans), MONTHS // 12, 10)), np.zeros(len(plans), int)
     for i, change in enumerate(plans):
         w, repo = branch_with(base, change, how)
         for m in range(MONTHS):
             row = month(w, repo); out[i, m] = [row[k] for k, _ in cols]; fails[i] += row["failures"]
-            if 12 <= m < 24: groups[i] += [row[f"missed_g{g}"] / row[f"borrowers_g{g}"] * 1000 / 12 for g in range(1, 11)]
+            groups[i, m // 12] += [row[f"missed_g{g}"] / row[f"borrowers_g{g}"] * 1000 / 12 for g in range(1, 11)]
     return out, groups, fails
 
 
@@ -154,6 +154,11 @@ def households(job):
                  home=int(base.home[h] / base.wage_index), personal=int(base.pers[h] / base.wage_index),
                  savings=round(float(base.dep[h] / base.income[h]), 1), bank=int(base.h_bank[h])) for h in who]
     return info, packed
+
+
+def yearly(x):
+    """Average over each year. Months are on the second axis."""
+    return x.reshape(x.shape[0], -1, 12, x.shape[2]).mean(2)
 
 
 def mixes(spec, n=MIXES):
@@ -198,8 +203,8 @@ def build(spec, seeds, workers=None):
         x = level[:, run] - level[:, against]
         with np.errstate(divide="ignore", invalid="ignore"):
             x = np.select([kinds == "percent", kinds == "points"], [x / base * 100, x * 100], x)
-        y, g = x[:, 12:24].mean(1), groups[:, run] - groups[:, against]
-        short = dict(year2=y.mean(0).round(3).tolist(), year2_error=(y.std(0, ddof=1) * root).round(3).tolist(),
+        y, g = yearly(x), groups[:, run] - groups[:, against]           # averages for year 1, year 2 and so on
+        short = dict(mean=y.mean(0).round(3).tolist(), error=(y.std(0, ddof=1) * root).round(3).tolist(),
                      groups=g.mean(0).round(2).tolist(), failures=int(fails[run]))
         return short, dict(effect=x.mean(0)[:, :n].T.round(2).tolist(), error=(x.std(0, ddof=1) * root)[:, :n].T.round(2).tolist(), people=packed[run] if run < len(packed) else None)
     detail, levers = {}, []
@@ -213,8 +218,8 @@ def build(spec, seeds, workers=None):
     tests, share = [], []
     for c, r in zip(trial, tried):
         parts = [find[p, x] for p, x in c.items()]
-        guess = estimate(parts, kinds)[:n]; model = np.array(pack(r)[0]["year2"])[:n]
-        size = sum(np.abs(q["year2"]) + q["year2_error"] for q in parts)[:n]
+        guess = estimate(parts, kinds)[:, :n]; model = np.array(pack(r)[0]["mean"])[:, :n]
+        size = sum(np.abs(q["mean"]) + q["error"] for q in parts)[:, :n]
         tests.append(dict(set=c, guess=guess.round(3).tolist(), model=model.tolist())); share.append(np.abs(guess - model) / np.maximum(size, 1e-9))
     gap = np.abs(np.array([t["guess"] for t in tests]) - np.array([t["model"] for t in tests]))
     links = [dict(l, at=keys.index(l["key"]), calm=round(float(base[:, 12:24, keys.index(l["key"])].mean()), 4)) if l.get("key") else l for l in spec["links"]]
@@ -222,14 +227,14 @@ def build(spec, seeds, workers=None):
                 levers=levers, metrics=[dict(m, kind=str(kinds[j]), calm=round(float(base[:, 12:24, j].mean()), 4)) for j, m in enumerate(spec["metrics"])],
                 nodes=spec["nodes"], links=links, kinds=kinds.tolist(), scenarios=scenarios,
                 mixes=dict(tests=tests, typical=np.median(gap, 0).round(2).tolist(), share=np.quantile(share, 0.9, 0).round(3).tolist()),
-                groups_calm=groups[:, calm_run].mean(0).round(1).tolist(), failures_calm=int(fails[calm_run]), runs=len(plans) * seeds,
+                groups_calm=groups[:, calm_run].mean((0, 1)).round(1).tolist(), failures_calm=int(fails[calm_run]), runs=len(plans) * seeds,
                 households=dict(info=info, calm=packed[calm_run]))
     return main, detail
 
 
 def estimate(parts, kinds):
     """The page's estimate for a mix is plain addition. Nothing can fall by more than 100%."""
-    total = np.sum([p["year2"] for p in parts], 0)
+    total = np.sum([p["mean"] for p in parts], 0)
     return np.where(np.array(kinds) == "percent", np.maximum(total, -100), total)
 
 
@@ -267,13 +272,13 @@ def cli():
     size, n = write(main, detail), len(main["metrics"])
     print(f"{main['runs']} runs in {time.time() - began:.0f} seconds, {size:.1f} MB")
     print("effect of each setting in year 2:", ", ".join(m["label"] for m in main["metrics"]))
-    show = lambda name, r: print(f"  {name:28}", *(f"{q:>8.2f}" for q in r["year2"][:n]), f"  bank failures {r['failures']}" if r["failures"] else "")
+    show = lambda name, r: print(f"  {name:28}", *(f"{q:>8.2f}" for q in r["mean"][1][:n]), f"  bank failures {r['failures']}" if r["failures"] else "")
     for v in main["levers"]:
         for x, r in zip(v["values"], v["runs"]):
             if r: show(f"{v['param']} {x:g}", r)
-        if not any(abs(q) > e for r in v["runs"] if r for q, e in zip(r["year2"][:n], r["year2_error"])): print(f"  ^ {v['param']} does nothing measurable")
+        if not any(abs(q) > e for r in v["runs"] if r for year in range(MONTHS // 12) for q, e in zip(r["mean"][year][:n], r["error"][year])): print(f"  ^ {v['param']} does nothing measurable")
     for s in main["scenarios"]: show(s["name"], s["run"])
-    print("adding effects against the model, typical gap:", main["mixes"]["typical"], "\nnine in ten within this share of the parts:", main["mixes"]["share"])
+    print("adding effects against the model, typical gap:", main["mixes"]["typical"][1], "\nnine in ten within this share of the parts:", main["mixes"]["share"][1])
 
 
 if __name__ == "__main__": cli()

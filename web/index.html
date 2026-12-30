@@ -38,7 +38,7 @@
     </div>
   </div>
   <div class="verdict">
-    <div><p id="kind" class="kind"></p><p id="headline" class="headline" aria-live="polite"></p><p id="sure" class="small"></p></div>
+    <div><div class="views" id="years" role="group" aria-label="Year to average over"></div><p id="kind" class="kind"></p><p id="headline" class="headline" aria-live="polite"></p><p id="sure" class="small"></p></div>
     <dl id="strip"></dl>
   </div>
 </header>
@@ -60,7 +60,7 @@
 
 <section id="cause" class="two">
   <div><h2>What caused it</h2><p id="causeText"></p><div id="causes" class="bars"></div><div id="explain"></div></div>
-  <div><h2>Who falls behind</h2><p>Change in households missing an EMI, for every 1,000 borrowers in each income group, in year 2.</p><div id="groups" class="bars"></div></div>
+  <div><h2>Who falls behind</h2><p>Change in households missing an EMI, for every 1,000 borrowers in each income group, in <span class="yr"></span>.</p><div id="groups" class="bars"></div></div>
 </section>
 
 <section id="compare" class="lavender"><div class="inner">
@@ -68,7 +68,7 @@
   <p class="lead">Keep up to three scenarios and set them beside the one you are building. They also appear in the chart above.</p>
   <p class="actions"><button id="save" type="button">Keep the current scenario</button> <button id="share" type="button">Copy a link to this</button> <span id="shareNote" role="status"></span></p>
   <div class="scroll"><table id="versus"></table></div>
-  <p class="small">Average change in year 2 against the world where nothing changed. Grey figures are too small to tell from chance.</p>
+  <p class="small">Average change in <span class="yr"></span> against the world where nothing changed. Grey figures are too small to tell from chance.</p>
 </div></section>
 
 <section id="levers">

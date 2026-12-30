@@ -81,20 +81,20 @@
     {"key": "capital", "label": "Bank capital", "long": "Bank capital ratio", "kind": "points", "good": "up"}
   ],
   "nodes": [
-    {"id": "Households", "money": [0.06, 0.4], "supply": [0.88, 0.5]},
+    {"id": "Households", "money": [0.06, 0.4], "supply": [0.92, 0.5]},
     {"id": "Firms", "money": [0.94, 0.4]},
-    {"id": "Government", "money": [0.5, 0.02], "supply": [0.62, 0.09]},
+    {"id": "Government", "money": [0.5, 0.02], "supply": [0.6, 0.04]},
     {"id": "Banks", "money": [0.5, 0.8]},
     {"id": "Reserve bank", "money": [0.12, 0.98]},
     {"id": "Rest of the world", "money": [0.88, 0.98]},
-    {"id": "Farming", "supply": [0.12, 0.2], "metric": "output_farming"},
-    {"id": "Food and consumer goods", "supply": [0.5, 0.36], "metric": "output_goods"},
-    {"id": "Energy and mining", "supply": [0.12, 0.64], "metric": "output_energy"},
+    {"id": "Farming", "supply": [0.1, 0.38], "metric": "output_farming"},
+    {"id": "Food and consumer goods", "supply": [0.5, 0.3], "metric": "output_goods"},
+    {"id": "Energy and mining", "supply": [0.1, 0.7], "metric": "output_energy"},
     {"id": "Materials and machinery", "supply": [0.3, 0.9], "metric": "output_materials"},
     {"id": "Construction", "supply": [0.68, 0.9], "metric": "output_construction"},
-    {"id": "Trade, transport and hotels", "supply": [0.42, 0.63], "metric": "output_trade"},
-    {"id": "Business services", "supply": [0.32, 0.1], "metric": "output_business"},
-    {"id": "Public services", "supply": [0.87, 0.14], "metric": "output_public"}
+    {"id": "Trade, transport and hotels", "supply": [0.45, 0.66], "metric": "output_trade"},
+    {"id": "Business services", "supply": [0.24, 0.08], "metric": "output_business"},
+    {"id": "Public services", "supply": [0.92, 0.1], "metric": "output_public"}
   ],
   "links": [
     {"from": "Firms", "to": "Households", "label": "Wages", "key": "flow_wages"},
@@ -116,9 +116,9 @@
     {"name": "Careful banks", "text": "Banks must hold more capital, allow smaller EMIs and charge more.", "set": {"capital_min": 0.15, "emi_limit": 0.4, "personal_margin": 0.12}},
     {"name": "Hard year with help", "text": "The same hard year, but rates fall and the poorest get more cash.", "set": {"basic_needs": 2000, "hardship_chance": 2.0, "separation": 0.03, "repo": 0.045, "transfer": 3000}},
     {"name": "Oil shock", "text": "Oil costs 50% more and the rupee falls.", "set": {"oil_price": 0.5, "rupee_shock": 0.1}},
-    {"name": "Failed monsoon", "text": "A dry year pushes up food prices.", "set": {"rain_shortfall": 0.3, "food_shock": 0.1}},
-    {"name": "Failed monsoon with help", "text": "The same dry year, with more cash for the poorest.", "set": {"rain_shortfall": 0.3, "food_shock": 0.1, "transfer": 3000}},
-    {"name": "Pandemic", "text": "An illness spreads and the government orders a lockdown.", "set": {"pandemic": 3.0, "lockdown": 0.6}},
+    {"name": "Failed monsoon", "year": 1, "text": "A dry first year and dearer food.", "set": {"rain_shortfall": 0.3, "food_shock": 0.1}},
+    {"name": "Failed monsoon with help", "year": 1, "text": "The same dry year, with more cash for the poorest.", "set": {"rain_shortfall": 0.3, "food_shock": 0.1, "transfer": 3000}},
+    {"name": "Pandemic", "year": 1, "text": "An illness spreads and the government orders a three-month lockdown.", "set": {"pandemic": 3.0, "lockdown": 0.6}},
     {"name": "Trade war", "text": "Other countries tax our exports and we tax their goods.", "set": {"foreign_tariff": 0.25, "import_tariff": 0.1}}
   ]
 }

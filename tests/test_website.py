@@ -1,5 +1,5 @@
 """The website must show what the model produced."""
-import csv, json, math, pathlib, re
+import csv, json, pathlib, re
 import numpy as np, pytest
 from eco import Params, World, web_data
 
@@ -32,7 +32,7 @@ def test_effects_match_the_experiment():
         for seed in {r["seed"] for r in d}:
             pick = lambda x: [float(r["missed_households"]) for r in d if r["seed"] == seed and abs(float(r["repo_to"]) - x) < 1e-9 and 12 < int(r["month"]) <= 24]
             got.append(sum(a / b - 1 for a, b in zip(pick(to), pick(0.055))) / 12 * 100)
-        assert find({"repo": to})[0]["year2"][0] == pytest.approx(sum(got) / len(got), abs=0.01)
+        assert find({"repo": to})[0]["mean"][1][0] == pytest.approx(sum(got) / len(got), abs=0.01)
 
 
 def test_every_setting_has_a_run_and_the_normal_one_does_not():
@@ -46,21 +46,19 @@ def test_yearly_figures_agree_with_the_monthly_detail():
     pairs = [(r, d) for v in DATA["levers"] for r, d in zip(v["runs"], DETAIL[v["param"]]) if r]
     pairs += list(zip([s["run"] for s in DATA["scenarios"]], DETAIL["_scenarios"]))
     for r, d in pairs:
-        for j in range(len(KEYS)): assert r["year2"][j] == pytest.approx(np.mean(d["effect"][j][12:24]), abs=0.01)
+        assert np.array(r["mean"])[:, :len(KEYS)] == pytest.approx(np.array(d["effect"]).reshape(len(KEYS), -1, 12).mean(2).T, abs=0.01)
 
 
 def test_estimates_for_mixes_are_honest():
     """Shown estimates are plain sums, and the page's stated range holds for at least 85% of the test mixes."""
-    share, inside, count = DATA["mixes"]["share"], 0, 0
+    n, inside, percent = len(KEYS), [], np.array(DATA["kinds"][:len(KEYS)]) == "percent"
     for t in DATA["mixes"]["tests"]:
-        parts = find(t["set"])
-        for j, kind in enumerate(DATA["kinds"][:len(KEYS)]):
-            total = sum(p["year2"][j] for p in parts)
-            if kind == "percent": total = max(total, -100)
-            assert t["guess"][j] == pytest.approx(total, abs=0.01)
-            size = sum(abs(p["year2"][j]) + p["year2_error"][j] for p in parts)
-            inside += abs(t["guess"][j] - t["model"][j]) <= math.hypot(*(p["year2_error"][j] for p in parts)) + share[j] * size + 0.01; count += 1
-    assert inside / count > 0.85
+        mean, error = (np.array([p[k] for p in find(t["set"])])[:, :, :n] for k in ("mean", "error"))
+        total = np.where(percent, np.maximum(mean.sum(0), -100), mean.sum(0))
+        assert np.array(t["guess"]) == pytest.approx(total, abs=0.01)
+        width = np.hypot.reduce(error, 0) + np.array(DATA["mixes"]["share"]) * (np.abs(mean) + error).sum(0)
+        inside.append(np.abs(total - np.array(t["model"])) <= width + 0.01)
+    assert np.mean(inside) > 0.85
 
 
 def test_figures_in_the_why_section_match_the_results():

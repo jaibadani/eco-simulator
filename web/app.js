@@ -12,7 +12,7 @@ const change = (x, i) => sign(x, digits(i)) + unitOf(i);
 
 // ---------------------------------------------------------------- the scenario being built
 let state = {};                                                       // lever -> position in its list of values
-let month = 17, chosen = -1, metric = MISSED, timer = 0, view = 'people', saved = [], ticket = 0;
+let year = 1, month = 17, chosen = -1, metric = MISSED, timer = 0, view = 'people', saved = [], ticket = 0;
 const calmAt = v => v.values.indexOf(v.default);
 const moved = s => Object.keys(s).filter(p => s[p] !== calmAt(LEVER[p]));
 const fromSet = set => Object.fromEntries(Object.entries(set).map(([p, x]) => [p, LEVER[p].values.indexOf(x)]));
@@ -29,19 +29,19 @@ const brief = (v, i) => show(v, i).replace(/^([^ ]+) .*/, (all, a) => /^(No|On|O
 /** What a scenario does. A run of the model when there is one, otherwise separate effects added up. */
 function result(s) {
   const on = moved(s), n = E.kinds.length;
-  if (!on.length) return { how: 'none', year2: Array(n).fill(0), error: Array(n).fill(0), groups: Array(10).fill(0), parts: [], on, failures: 0 };
-  const parts = on.map(p => ({ p, v: LEVER[p], i: s[p], r: LEVER[p].runs[s[p]] })), k = SCENES.findIndex(x => same(x.state, s));
-  if (k >= 0) return { how: 'model', scene: k, ...pick(E.scenarios[k].run), parts, on };
-  if (on.length === 1 && !Object.keys(parts[0].v.needs).length) return { how: 'model', ...pick(parts[0].r), parts, on };
+  if (!on.length) return { how: 'none', mean: Array(n).fill(0), error: Array(n).fill(0), groups: Array(10).fill(0), parts: [], on, failures: 0 };
+  const parts = on.map(p => ({ p, v: LEVER[p], i: s[p], r: now(LEVER[p].runs[s[p]]) })), k = SCENES.findIndex(x => same(x.state, s));
+  if (k >= 0) return { how: 'model', scene: k, ...now(E.scenarios[k].run), parts, on };
+  if (on.length === 1 && !Object.keys(parts[0].v.needs).length) return { how: 'model', ...parts[0].r, parts, on };
   // a lever that needs another was run together with it, so those two together are a model run as well
   const lead = parts.find(q => { const need = fromSet(q.v.needs); return on.length === Object.keys(need).length + 1 && Object.keys(need).length === 1 && Object.keys(need).every(p => need[p] === s[p]); });
   const add = f => parts[0].r[f].map((_, j) => parts.reduce((t, q) => t + q.r[f][j], 0));
-  const year2 = add('year2').map((x, j) => E.kinds[j] === 'percent' ? Math.max(x, -100) : x);
-  const chance = parts[0].r.year2.map((_, j) => Math.hypot(...parts.map(q => q.r.year2_error[j])));
-  const size = parts[0].r.year2.map((_, j) => parts.reduce((t, q) => t + Math.abs(q.r.year2[j]) + q.r.year2_error[j], 0));
-  return { how: lead ? 'model' : 'estimate', lead: lead?.p, year2, error: chance.map((x, j) => lead ? x : x + (E.mixes.share[j] ?? .3) * size[j]), groups: add('groups'), parts, on, failures: parts.reduce((t, q) => t + q.r.failures, 0) };
+  const mean = add('mean').map((x, j) => E.kinds[j] === 'percent' ? Math.max(x, -100) : x);
+  const chance = parts[0].r.mean.map((_, j) => Math.hypot(...parts.map(q => q.r.error[j])));
+  const size = parts[0].r.mean.map((_, j) => parts.reduce((t, q) => t + Math.abs(q.r.mean[j]) + q.r.error[j], 0));
+  return { how: lead ? 'model' : 'estimate', lead: lead?.p, mean, error: chance.map((x, j) => lead ? x : x + (E.mixes.share[year][j] ?? .3) * size[j]), groups: add('groups'), parts, on, failures: parts.reduce((t, q) => t + q.r.failures, 0) };
 }
-const pick = r => ({ year2: r.year2, error: r.year2_error, groups: r.groups, failures: r.failures });
+const now = r => ({ mean: r.mean[year], error: r.error[year], groups: r.groups[year], failures: r.failures });   // for the chosen year
 
 // monthly detail sits in one small file per lever, loaded when first needed
 const loading = {};
@@ -51,7 +51,7 @@ function series(r, i) {
   if (r.how === 'none') return { v: Array(M).fill(0), e: Array(M).fill(0) };
   if (r.scene !== undefined) { const d = DETAIL._scenarios[r.scene]; return { v: d.effect[i], e: d.error[i] }; }
   const d = r.parts.map(q => DETAIL[q.p][q.i]), v = d[0].effect[i].map((_, m) => d.reduce((t, x) => t + x.effect[i][m], 0));
-  const e = v.map((_, m) => { const c = Math.hypot(...d.map(x => x.error[i][m])); return r.how === 'model' ? c : c + (E.mixes.share[i] ?? .3) * d.reduce((t, x) => t + Math.abs(x.effect[i][m]) + x.error[i][m], 0); });
+  const e = v.map((_, m) => { const c = Math.hypot(...d.map(x => x.error[i][m])); return r.how === 'model' ? c : c + (E.mixes.share[Math.min(Math.floor(m / 12), E.mixes.share.length - 1)][i] ?? .3) * d.reduce((t, x) => t + Math.abs(x.effect[i][m]) + x.error[i][m], 0); });
   return { v: METRICS[i].kind === 'percent' ? v.map(x => Math.max(x, -100)) : v, e };
 }
 
@@ -155,10 +155,10 @@ function setView(k) {
 const only = id => { const n = E.nodes.find(n => n.id === id); return n.supply && !n.money; };
 function flows() {
   if (view === 'people') return;
-  const svg = $('flows'), w = svg.clientWidth, h = svg.clientHeight, small = w < 560, nodes = E.nodes.filter(n => n[view]), R = small ? 27 : 40;
+  const svg = $('flows'), w = svg.clientWidth, h = svg.clientHeight, small = w < 560, nodes = E.nodes.filter(n => n[view]), R = small ? 29 : 43;
   const links = E.links.filter(l => view === 'supply' ? only(l.from) || only(l.to) : !only(l.from) && !only(l.to));
   const at = Object.fromEntries(nodes.map(n => [n.id, [R + 6 + n[view][0] * (w - 2 * R - 12), R + 6 + n[view][1] * (h - 2 * R - 12)]]));
-  const big = Math.max(...links.filter(l => l.key && l.key !== 'repo').map(l => Math.abs(l.calm)), 1), pairs = {}, y = j => current.year2[j], e = j => current.error[j];
+  const big = Math.max(...links.filter(l => l.key && l.key !== 'repo').map(l => Math.abs(l.calm)), 1), pairs = {}, y = j => current.mean[j], e = j => current.error[j];
   const text = l => { const p = l.kind === 'points'; return Math.abs(y(l.at)) <= e(l.at) ? 'no clear change' : sign(y(l.at), p ? 2 : 1) + (p ? ' points' : '%'); };
   const tone = l => !l.key || Math.abs(y(l.at)) <= e(l.at) || Math.abs(y(l.at)) < .05 ? '--heroink' : y(l.at) > 0 ? '--up' : '--hit';
   const drawn = links.filter(l => l.key || !links.some(k => k.key && k.from === l.from && k.to === l.to)).filter((l, i, a) => l.key || a.findIndex(k => k.from === l.from && k.to === l.to) === i);
@@ -169,16 +169,16 @@ function flows() {
     const mid = [(P[0] + Q[0]) / 2 + nx * off, (P[1] + Q[1]) / 2 + ny * off], ctl = [(P[0] + Q[0]) / 2 + nx * off * 2, (P[1] + Q[1]) / 2 + ny * off * 2];
     const edge = (o, r) => { const q = Math.hypot(ctl[0] - o[0], ctl[1] - o[1]); return [o[0] + (ctl[0] - o[0]) / q * r, o[1] + (ctl[1] - o[1]) / q * r]; };
     const [f, t] = l.from === a ? [edge(P, R), edge(Q, R + 5)] : [edge(Q, R), edge(P, R + 5)], c = tone(l), wide = l.key && l.key !== 'repo' ? Math.max(1.5, 9 * Math.sqrt(Math.abs(l.calm) / big)) : 1.5;
-    s += `<path d="M${f}Q${ctl} ${t}" fill="none" stroke="var(${c})" stroke-width="${wide.toFixed(1)}" marker-end="url(#a${c})"${l.key ? '' : ' stroke-dasharray="4 5" opacity=".6"'}/>`;
+    s += `<path d="M${f}Q${ctl} ${t}" fill="none" stroke="var(${c})" stroke-width="${wide.toFixed(1)}" marker-end="url(#a${c})"${l.key ? '' : ` ${view === 'supply' ? '' : 'stroke-dasharray="4 5" '}opacity=".6"`}/>`;
     if (l.key) labels += small ? `<text x="${mid[0]}" y="${mid[1] + 4}">${text(l) === 'no clear change' ? '' : text(l).replace(' points', '')}</text>` : `<text x="${mid[0]}" y="${mid[1] - 2}">${esc(l.label)}</text><text class="v" x="${mid[0]}" y="${mid[1] + 14}">${text(l) === 'no clear change' ? '' : text(l)}</text>`;
   });
   const words = t => { const o = ['']; for (const q of t.split(' ')) (o.at(-1) + ' ' + q).trim().length > 11 && o.at(-1) ? o.push(q) : o[o.length - 1] = (o.at(-1) + ' ' + q).trim(); return o; };
   for (const n of nodes) {
-    const [x, q] = at[n.id], j = METRICS.findIndex(m => m.key === n.metric), hot = j >= 0 && Math.abs(y(j)) > e(j), c = !hot ? '--heroink' : y(j) > 0 ? '--up' : '--hit', line = words(n.id), extra = j >= 0 ? [hot ? sign(y(j), 1) + '%' : 'no change'] : [], all = [...line, ...extra], z = small ? 9.5 : 13;
+    const [x, q] = at[n.id], j = METRICS.findIndex(m => m.key === n.metric), hot = j >= 0 && Math.abs(y(j)) > e(j), c = !hot ? '--heroink' : y(j) > 0 ? '--up' : '--hit', line = words(n.id), extra = j >= 0 ? [hot ? sign(y(j), 1) + '%' : 'no change'] : [], all = [...line, ...extra], z = small ? 9 : 12.5;
     s += `<circle cx="${x}" cy="${q}" r="${R}" fill="var(${c})"/>` + all.map((t, k) => `<text class="node" style="font-size:${z}px" x="${x}" y="${q + (k - (all.length - 1) / 2) * z * 1.05 + z * .35}">${esc(t)}</text>`).join('');
   }
   svg.innerHTML = s + labels;
-  $('flowCaption').textContent = (view === 'money' ? `Average month in year 2, after inflation. Thicker lines carry more money. ` : `What each sector supplies to others. The figure in each circle is the change in its output in year 2. `) + (current.how === 'none' ? 'Nothing has changed yet.' : 'Pink means less than without the change, green means more. No figure means no clear change.');
+  $('flowCaption').textContent = (view === 'money' ? `Average month in year ${year + 1}, after inflation. Thicker lines carry more money. ` : `What each sector supplies to others. The figure in each circle is the change in its output in year ${year + 1}. `) + (current.how === 'none' ? 'Nothing has changed yet.' : 'Pink means less than without the change, green means more. No figure means no clear change.');
   $('flowList').innerHTML = links.map(l => `<li>${esc(l.from)} to ${esc(l.to)}: ${esc(l.label)}${l.key ? `, <b>${text(l)}</b>` : view === 'money' ? ' (not measured here)' : ''}</li>`).join('');
 }
 
@@ -224,9 +224,9 @@ function bars(el, rows, fmt, max, cls = '') {                      // rows: [lab
 }
 const groups = () => { const g = current.groups; bars($('groups'), g.map((v, i) => [i === 0 ? 'Poorest tenth' : i === 9 ? 'Richest tenth' : 'Group ' + (i + 1), v]), v => sign(v), Math.max(...g, 1), 'c'); };
 function causes() {
-  const r = current, i = metric, name = METRICS[i].long.toLowerCase(), rows = r.parts.map(q => [`${q.v.label}: ${brief(q.v, q.i)}`, q.r.year2[i]]).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]));
-  $('causeText').textContent = !rows.length ? 'Move a lever to see what it does and why.' : rows.length === 1 ? `Change in ${name} in year 2.` : `Change in ${name} in year 2 from each lever, run on its own.`;
-  if (rows.length > 1) rows.push([r.how === 'model' ? 'All together, run by the model' : 'All together, estimate', r.year2[i]]);
+  const r = current, i = metric, name = METRICS[i].long.toLowerCase(), rows = r.parts.map(q => [`${q.v.label}: ${brief(q.v, q.i)}`, q.r.mean[i]]).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]));
+  $('causeText').textContent = !rows.length ? 'Move a lever to see what it does and why.' : rows.length === 1 ? `Change in ${name} in year ${year + 1}.` : `Change in ${name} in year ${year + 1} from each lever, run on its own.`;
+  if (rows.length > 1) rows.push([r.how === 'model' ? 'All together, run by the model' : 'All together, estimate', r.mean[i]]);
   bars($('causes'), rows, v => change(v, i), Math.max(...rows.map(q => q[1]), 0));
   $('explain').innerHTML = r.parts.map(q => `<h3>${esc(q.v.label)}: ${esc(show(q.v, calmAt(q.v)))} to ${esc(show(q.v, q.i))}</h3><p>${esc(q.v.explain)}</p><p class="small">Normal setting: ${esc(q.v.source)}.</p>`).join('');
 }
@@ -237,7 +237,7 @@ const nameOf = s => { const k = SCENES.find(x => same(x.state, s)); if (k) retur
 function keep(s, name = nameOf(s)) { if (saved.length >= 3) return false; const color = SLOTS.find(c => !saved.some(x => x.color === c)); if (saved.some(x => x.name === name)) name += ` (${saved.length + 1})`; saved.push({ state: { ...s }, name, color }); return true; }
 function versus() {
   const cols = [{ name: nameOf(state), r: current, s: state, now: true }, ...saved.map(x => ({ name: x.name, r: result(x.state), s: x.state, x }))], many = cols.some(c => c.r.how === 'estimate'), t = $('versus');
-  const cell = (c, i) => { const v = c.r.year2[i], faint = Math.abs(v) <= c.r.error[i], g = METRICS[i].good; return `<td class="${faint ? 'faint' : g === 'none' ? '' : (v > 0) === (g === 'up') ? 'better' : 'worse'}">${change(v, i)}${faint || g === 'none' ? '' : (v > 0) === (g === 'up') ? ' <small>better</small>' : ' <small>worse</small>'}</td>`; };
+  const cell = (c, i) => { const v = c.r.mean[i], faint = Math.abs(v) <= c.r.error[i], g = METRICS[i].good; return `<td class="${faint ? 'faint' : g === 'none' ? '' : (v > 0) === (g === 'up') ? 'better' : 'worse'}">${change(v, i)}${faint || g === 'none' ? '' : (v > 0) === (g === 'up') ? ' <small>better</small>' : ' <small>worse</small>'}</td>`; };
   t.innerHTML = `<thead><tr><th>Measure</th>${cols.map(c => `<th><b>${esc(c.name)}</b><small>${c.now ? 'on screen now, ' : ''}${{ none: 'no change', model: 'model result', estimate: 'estimate' }[c.r.how]}</small></th>`).join('')}</tr></thead><tbody>
     <tr><th>Levers moved</th>${cols.map(c => `<td class="set">${moved(c.s).map(p => `${esc(LEVER[p].label)}: ${esc(brief(LEVER[p], c.s[p]))}`).join('<br>') || 'None'}</td>`).join('')}</tr>
     ${MAIN.concat(MAIN.includes(metric) ? [] : [metric]).map(i => `<tr><th>${esc(METRICS[i].label)}</th>${cols.map(c => cell(c, i)).join('')}</tr>`).join('')}<tr><th></th>${cols.map((c, k) => `<td>${c.now ? '' : `<button type="button" data-open="${k - 1}">Open</button> <button type="button" data-drop="${k - 1}">Remove</button>`}</td>`).join('')}</tr></tbody>`;
@@ -255,11 +255,11 @@ function read(text) {                                                 // links h
 
 // ---------------------------------------------------------------- which levers matter
 function rank() {
-  const i = metric, rows = E.levers.map(v => { const y = v.runs.map((r, k) => r ? [r.year2[i], k, Math.abs(r.year2[i]) > r.year2_error[i]] : [0, k, false]).filter(q => q[2] || !q[0]), a = y.map(q => q[0]); return { v, lo: Math.min(0, ...a), hi: Math.max(0, ...a), y }; }).filter(r => r.hi - r.lo > 1e-6).sort((a, b) => (b.hi - b.lo) - (a.hi - a.lo));
+  const i = metric, rows = E.levers.map(v => { const y = v.runs.map((r, k) => r ? [r.mean[year][i], k, Math.abs(r.mean[year][i]) > r.error[year][i]] : [0, k, false]).filter(q => q[2] || !q[0]), a = y.map(q => q[0]); return { v, lo: Math.min(0, ...a), hi: Math.max(0, ...a), y }; }).filter(r => r.hi - r.lo > 1e-6).sort((a, b) => (b.hi - b.lo) - (a.hi - a.lo));
   const top = rows.slice(0, 14), lo = Math.min(...top.map(r => r.lo), 0), hi = Math.max(...top.map(r => r.hi), 0), at = x => (x - lo) / (hi - lo || 1) * 64 + 18;
-  $('rankText').textContent = top.length ? `Change in ${METRICS[i].long.toLowerCase()} in year 2, from the weakest to the strongest tested setting of each lever. The order depends on how far each lever was tested, and every effect here is a model run. Select a name to try its strongest setting.` : `No lever clearly moves ${METRICS[i].long.toLowerCase()}.`;
+  $('rankText').textContent = top.length ? `Change in ${METRICS[i].long.toLowerCase()} in year ${year + 1}, from the weakest to the strongest tested setting of each lever. The order depends on how far each lever was tested, and every effect here is a model run. Select a name to try its strongest setting.` : `No lever clearly moves ${METRICS[i].long.toLowerCase()}.`;
   $('rank').innerHTML = top.map((r, k) => { const best = r.y.reduce((a, b) => Math.abs(b[0]) > Math.abs(a[0]) ? b : a); return `<div class="row"><button type="button" class="link" data-p="${esc(r.v.param)}" data-i="${best[1]}">${esc(r.v.label)}</button><div class="rg"><i style="left:${at(0)}%"></i><b style="left:${at(r.lo)}%;width:${at(r.hi) - at(r.lo)}%"></b>${r.lo < 0 ? `<span style="right:${100 - at(r.lo) + 1}%">${sign(r.lo, digits(i))}</span>` : ''}${r.hi > 0 ? `<span style="left:${at(r.hi) + 1}%">${sign(r.hi, digits(i))}</span>` : ''}</div></div>`; }).join('');
-  $('settings').innerHTML = `<caption class="small">${esc(METRICS[i].long)}, average change in year 2, each setting run on its own</caption><thead><tr><th>Lever</th><th>Setting</th><th>Change</th><th>Chance error</th></tr></thead><tbody>${E.levers.flatMap(v => v.runs.map((r, k) => r ? `<tr><th>${esc(v.label)}</th><td>${esc(show(v, k))}${Object.keys(v.needs).length ? ' <small>with ' + Object.entries(fromSet(v.needs)).map(([p, j]) => esc(LEVER[p].label + ' ' + brief(LEVER[p], j))).join(', ') + '</small>' : ''}</td><td>${change(r.year2[i], i)}</td><td>±${r.year2_error[i].toFixed(digits(i))}</td></tr>` : '')).join('')}</tbody>`;
+  $('settings').innerHTML = `<caption class="small">${esc(METRICS[i].long)}, average change in year ${year + 1}, each setting run on its own</caption><thead><tr><th>Lever</th><th>Setting</th><th>Change</th><th>Chance error</th></tr></thead><tbody>${E.levers.flatMap(v => v.runs.map((r, k) => r ? `<tr><th>${esc(v.label)}</th><td>${esc(show(v, k))}${Object.keys(v.needs).length ? ' <small>with ' + Object.entries(fromSet(v.needs)).map(([p, j]) => esc(LEVER[p].label + ' ' + brief(LEVER[p], j))).join(', ') + '</small>' : ''}</td><td>${change(r.mean[year][i], i)}</td><td>±${r.error[year][i].toFixed(digits(i))}</td></tr>` : '')).join('')}</tbody>`;
 }
 $('rank').addEventListener('click', e => { if (e.target.dataset.p) { const v = LEVER[e.target.dataset.p]; state = {}; move(v, +e.target.dataset.i); update(); $('controls').querySelector(`[data-p="${CSS.escape(v.param)}"]`).closest('details').open = true; scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); } });
 
@@ -278,8 +278,8 @@ $('checks').innerHTML = [['Growth after a brief one-point rate rise', `${Math.ab
   ['Unemployment in the calm world', pc(calm('unemployment')), '4.7%', near(calm('unemployment'), .047)], ['Household debt, share of GDP', pc(calm('household_debt')), '45.5%', near(calm('household_debt'), .455)],
   ['Banks that failed with nothing changed', String(E.failures_calm), '0', E.failures_calm ? 'Fail' : 'Pass'], ['Every rupee accounted for each month', 'Yes', 'Yes', 'Pass, checked in every run']].map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('');
 { // estimate against model
-  const t = E.mixes.tests, g = t.map(x => x.guess[MISSED]), m = t.map(x => x.model[MISSED]), right = t.filter(x => Math.sign(x.guess[MISSED]) === Math.sign(x.model[MISSED])).length;
-  $('mixCount').textContent = t.length; $('mixText').textContent = `I ran ${t.length} random mixes of two or more levers and compared each with the page's estimate. The direction of missed EMIs was right in ${right} of ${t.length}, and the typical gap was ${E.mixes.typical[MISSED].toFixed(1)} percentage points of the change. Extreme mixes are worse, so the range shown beside an estimate grows with the size of the effects.`;
+  const t = E.mixes.tests, g = t.map(x => x.guess[1][MISSED]), m = t.map(x => x.model[1][MISSED]), right = t.filter(x => Math.sign(x.guess[1][MISSED]) === Math.sign(x.model[1][MISSED])).length;
+  $('mixCount').textContent = t.length; $('mixText').textContent = `I ran ${t.length} random mixes of two or more levers and compared each with the page's estimate for year 2. The direction of missed EMIs was right in ${right} of ${t.length}, and the typical gap was ${E.mixes.typical[1][MISSED].toFixed(1)} percentage points of the change. Extreme mixes are worse, so the range shown beside an estimate grows with the size of the effects.`;
   const draw = () => { const svg = $('mix'), w = svg.clientWidth, h = 340, lo = Math.min(...g, ...m, 0), hi = Math.max(...g, ...m), raw = (hi - lo) / 4, p = 10 ** Math.floor(Math.log10(raw)), st = [1, 2, 5, 10].map(k => k * p).find(k => k >= raw), a = Math.floor(lo / st) * st, b = Math.ceil(hi / st) * st, x = v => 60 + (w - 76) * (v - a) / (b - a), y = v => 10 + (h - 60) * (b - v) / (b - a); let s = '';
     for (let k = a; k <= b + 1e-9; k += st) s += `<line x1="60" x2="${w - 16}" y1="${y(k)}" y2="${y(k)}" stroke="var(--line)"/><text x="52" y="${y(k) + 5}" text-anchor="end">${sign(k, 0)}%</text><text x="${x(k)}" y="${h - 28}" text-anchor="middle">${sign(k, 0)}%</text>`;
     svg.innerHTML = s + `<line x1="${x(a)}" y1="${y(a)}" x2="${x(b)}" y2="${y(b)}" stroke="var(--soft)" stroke-dasharray="4 4"/>` + g.map((q, i) => `<circle cx="${x(q)}" cy="${y(m[i])}" r="5" fill="var(--bar)" stroke="var(--bg)" stroke-width="1.5"><title>${esc(Object.entries(t[i].set).map(([p, v]) => LEVER[p].label + ' ' + brief(LEVER[p], LEVER[p].values.indexOf(v))).join(', '))}: estimate ${sign(q)}%, model ${sign(m[i])}%</title></circle>`).join('') + `<text x="${w - 16}" y="${h - 6}" text-anchor="end">Page's estimate</text><text x="66" y="22">Model result</text>`; };
@@ -331,33 +331,35 @@ $('search').addEventListener('input', e => { const q = e.target.value.trim().toL
   for (const box of $('controls').children) { let any = false; for (const r of box.querySelectorAll('.lever')) { const v = rowsOf[r.querySelector('input').dataset.p].v, hit = !q || [v.label, v.group, v.explain].join(' ').toLowerCase().includes(q); r.hidden = !hit; any ||= hit; hits += hit; } box.hidden = !any; if (q) box.open = any; else box.open = false; }
   if (!q) openMoved(); $('note').textContent = hits ? '' : 'No lever matches. Try tax, loan, price or bank.'; });
 $('reset').addEventListener('click', () => { state = {}; nudge = ''; update(); });
-$('scenarios').append(...SCENES.map(s => make('button', { type: 'button', textContent: s.name, title: s.text, onclick: () => { state = { ...s.state }; nudge = s.text; update(); openMoved(); } })));
+$('scenarios').append(...SCENES.map(s => make('button', { type: 'button', textContent: s.name, title: s.text, onclick: () => { state = { ...s.state }; nudge = s.text; if (s.year) setYear(s.year - 1); update(); openMoved(); } })));
 
 // ---------------------------------------------------------------- everything that follows a change
 let current = result(state);
 function readout() {
-  const r = current, big = i => Math.abs(r.year2[i]) > r.error[i], about = r.how === 'estimate' ? 'about ' : '', m = r.year2[MISSED], u = r.year2[JOBS];
+  const r = current, big = i => Math.abs(r.mean[i]) > r.error[i], about = r.how === 'estimate' ? 'about ' : '', m = r.mean[MISSED], u = r.mean[JOBS];
   $('kind').textContent = { none: 'Nothing changed', model: 'Model result', estimate: 'Estimate' }[r.how]; $('kind').dataset.how = r.how;
   const a = big(MISSED) ? `${about}${Math.abs(m).toFixed(0)}% ${m > 0 ? 'more' : 'fewer'} households miss an EMI` : 'the number of missed EMIs does not clearly change', b = big(JOBS) ? `unemployment is ${about}${Math.abs(u).toFixed(1)} points ${u > 0 ? 'higher' : 'lower'}` : 'unemployment does not clearly change', cap = t => t[0].toUpperCase() + t.slice(1);
   $('headline').textContent = r.how === 'none' ? 'Both worlds are identical. Move a lever to pull them apart.' : `${cap(a)}, and ${b}.${r.failures ? ' Some banks fail.' : ''}`;
-  $('sure').textContent = r.how === 'none' ? '' : r.how === 'model' ? `This exact scenario was run in ${E.seeds} pairs of worlds. Figures are averages over year 2.` : 'This exact mix was not run. The page adds up what each lever does on its own, so treat it as a rough guide.';
-  $('strip').innerHTML = MAIN.filter(i => METRICS[i].key !== 'household_debt').slice(0, 9).map(i => `<div><dt>${esc(METRICS[i].label)}</dt><dd class="${big(i) ? '' : 'faint'}">${change(r.year2[i], i)}</dd><dd class="small">${r.how === 'none' ? '' : big(i) ? `±${r.error[i].toFixed(digits(i))}` : 'no clear change'}</dd></div>`).join('');
+  $('sure').textContent = r.how === 'none' ? '' : r.how === 'model' ? `This exact scenario was run in ${E.seeds} pairs of worlds. Figures are averages over year ${year + 1}.` : 'This exact mix was not run. The page adds up what each lever does on its own, so treat it as a rough guide.';
+  $('strip').innerHTML = MAIN.filter(i => METRICS[i].key !== 'household_debt').slice(0, 9).map(i => `<div><dt>${esc(METRICS[i].label)}</dt><dd class="${big(i) ? '' : 'faint'}">${change(r.mean[i], i)}</dd><dd class="small">${r.how === 'none' ? '' : big(i) ? `±${r.error[i].toFixed(digits(i))}` : 'no clear change'}</dd></div>`).join('');
 }
 async function update() {
-  const mine = ++ticket; current = result(state); paint(); readout(); groups(); causes(); versus(); flows();
+  const mine = ++ticket; current = result(state); paint(); readout(); groups(); rank(); document.querySelectorAll('.yr').forEach(e => e.textContent = `year ${year + 1}`); [...$('years').children].forEach((b, y) => b.setAttribute('aria-pressed', y === year)); causes(); versus(); flows();
   try { await Promise.all([current, ...saved.map(x => result(x.state))].flatMap(wants).map(load)); }
   catch { if (mine === ticket) $('note').textContent = 'The monthly figures did not load. Check your connection and move the lever again.'; return; }
   if (mine !== ticket) return;                                        // a newer change is already on its way
   nowPeople = mapFor(current); drawMap(); chart(); chosen >= 0 ? story() : pickOne();
 }
+$('years').append(...E.mixes.share.map((_, y) => make('button', { type: 'button', textContent: `Year ${y + 1}`, onclick: () => { setYear(y); update(); } })));
+function setYear(y) { year = y; month = 12 * y + 5; $('month').value = month + 1; $('monthOut').textContent = month + 1; }
 function setMonth(m) { month = m; $('month').value = m + 1; $('monthOut').textContent = m + 1; drawMap(); story(); }
 const stop = () => { clearInterval(timer); timer = 0; $('play').textContent = 'Play'; };
 $('month').max = M; $('month').addEventListener('input', e => { stop(); setMonth(e.target.value - 1); });
 $('play').addEventListener('click', () => { if (timer) return stop(); if (month === M - 1) setMonth(0); $('play').textContent = 'Pause'; timer = setInterval(() => month < M - 1 ? setMonth(month + 1) : stop(), 350); });
 
 const first = ['Failed monsoon', 'Hard year'].map(n => SCENES.find(s => s.name === n)).find(Boolean) ?? SCENES[0], help = SCENES.find(s => s.name === first?.name + ' with help');
-if (location.hash.startsWith('#s=')) read(location.hash.slice(3)); else if (first) { state = { ...first.state }; nudge = first.text; if (help) keep(help.state); }
-credit(); setView('people'); rank(); openMoved(); update();
+if (location.hash.startsWith('#s=')) read(location.hash.slice(3)); else if (first) { state = { ...first.state }; nudge = first.text; if (first.year) { year = first.year - 1; month = 12 * year + 5; } if (help) keep(help.state); }
+credit(); setYear(year); setView('people'); openMoved(); update();
 let seen = innerWidth; const redraw = () => { layout(); drawMap(); flows(); if (scale) chart(); };
 const sizer = new ResizeObserver(() => { if (innerWidth !== seen || view === 'people' && (cv.clientWidth !== W || cv.clientHeight !== HT) || scale && $('chart').clientWidth !== scale.w) { seen = innerWidth; redraw(); } }); sizer.observe(cv); sizer.observe($('chart')); sizer.observe($('flows'));
 new MutationObserver(drawMap).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
