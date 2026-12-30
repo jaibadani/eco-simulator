@@ -28,6 +28,8 @@ Each change is made in a copy of a calm world. Both worlds then live through the
 
 All 28 changes, for three years: [results/full_levers.csv](results/full_levers.csv). The full story is in [the step 14 report](docs/reports/step-14-full-economy.md).
 
+**Does size matter?** Not much. With every feature on, one world of 10 million citizens gives 9.8% more households missing an EMI at a 9.5% repo rate. The 24 small worlds range from 6.4% to 11.0%.
+
 ## Does it look like India?
 
 Partly. Of 17 checks that were not used for tuning, 4 are inside the published range. [All 25 checks and their sources](docs/features/validation.md).
@@ -103,7 +105,8 @@ python -m eco.experiment --to 7.5 --by-channel      # which route does the damag
 python -m eco.benchmark                             # an old comparison with published estimates, replaced by eco.validation
 python -m eco.sensitivity                           # move every guess, about 6 minutes
 python -m eco.breaktest                             # try to break the banks
-python -m eco.scale 10000000                        # 10 million citizens, about 13 minutes and 6 GB
+python -m eco.scale 10000000                        # 10 million citizens, small version, about 13 minutes and 6 GB
+python -m eco.scale 10000000 --full                 # 10 million with every feature on, over an hour and about 9 GB
 python -m eco.scale_report                          # compare world sizes
 python -m eco.credit                                # train and test the credit model
 python -m eco.fintech_experiment                    # compare lending rules, about 2 minutes

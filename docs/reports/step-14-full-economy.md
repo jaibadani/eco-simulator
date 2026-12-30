@@ -33,6 +33,18 @@
 | Inflation after the same rise | **-0.47 points (±0.21)**. Published: -0.15 to -0.25 |
 | Household spending and investment, share of GDP | **88% and 6%**. Published: 57% and 32% |
 
+## Does the size of the world matter?
+
+Not much. This is the repo rate at 9.5%, in the second year, with every feature on.
+
+| Citizens | Pairs of worlds | Output | Unemployment, points | Households missing an EMI |
+| --- | --- | --- | --- | --- |
+| 100,000 | 24 | -2.3% (single worlds: -3.3 to -0.6) | +1.8 (1.3 to 2.2) | +9.2% (6.4 to 11.0) |
+| 1 million | 1 | -3.1% | +2.1 | +10.9% |
+| 10 million | 1 | -1.6% | +1.6 | +9.8% |
+
+Both large worlds fall inside the spread of the small ones. At 10 million, about 10,700 more households miss an EMI in a typical month. That run took about 65 minutes and 3 GB for each process. It was done once, so it shows that the full size works and agrees, not that it is more exact.
+
 ## Problems found on the way
 
 - **The old inflation claim was wrong.** Earlier reports said prices react half as much as published. That test put the rate back after three months, while the study lets it fade over about two years.
