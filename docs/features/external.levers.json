@@ -1,0 +1,328 @@
+{
+ "feature": "external",
+ "levers": [
+  {
+   "param": "oil_price",
+   "label": "World oil price",
+   "group": "Trade and oil",
+   "unit": "% change",
+   "scale": 100,
+   "default": 0.0,
+   "values": [
+    -0.3,
+    0.0,
+    0.2,
+    0.5,
+    1.0
+   ],
+   "explain": "Dearer oil raises firms' costs and the import bill. Prices go up, households can buy less, and jobs follow.",
+   "source": "Neutral default: no shock"
+  },
+  {
+   "param": "world_demand",
+   "label": "Income in other countries",
+   "group": "Trade and oil",
+   "unit": "% change",
+   "scale": 100,
+   "default": 0.0,
+   "values": [
+    -0.1,
+    -0.05,
+    0.0,
+    0.03
+   ],
+   "explain": "When the world earns less it buys fewer Indian goods. Firms lose orders and cut jobs.",
+   "source": "Neutral default: no shock"
+  },
+  {
+   "param": "foreign_tariff",
+   "label": "Tariff on our exports",
+   "group": "Trade and oil",
+   "unit": "%",
+   "scale": 100,
+   "default": 0.0,
+   "values": [
+    0.0,
+    0.1,
+    0.25,
+    0.5
+   ],
+   "explain": "A tax other countries put on Indian goods. Exports get dearer abroad and orders fall.",
+   "source": "Neutral default: no shock"
+  },
+  {
+   "param": "import_tariff",
+   "label": "Extra tariff on imports",
+   "group": "Trade and oil",
+   "unit": "points",
+   "scale": 100,
+   "default": 0.0,
+   "values": [
+    0.0,
+    0.05,
+    0.1,
+    0.25
+   ],
+   "explain": "Imports cost more. Some buyers switch to Indian goods, but everyone pays higher prices and the government collects the tax.",
+   "source": "Neutral default: no shock"
+  },
+  {
+   "param": "oil_pass",
+   "label": "Oil price passed on to buyers",
+   "group": "Trade and oil",
+   "unit": "%",
+   "scale": 100,
+   "default": 0.7,
+   "values": [
+    0.2,
+    0.5,
+    0.7,
+    1.0
+   ],
+   "explain": "How much of an oil price rise reaches customers. Firms absorb the rest. Only matters when the oil price moves.",
+   "source": "guess"
+  },
+  {
+   "param": "rupee_shock",
+   "label": "Push on the rupee",
+   "group": "Rupee and money flows",
+   "unit": "% weaker",
+   "scale": 100,
+   "default": 0.0,
+   "values": [
+    -0.05,
+    0.0,
+    0.05,
+    0.1,
+    0.2
+   ],
+   "explain": "A weaker rupee makes imports dearer and, after some months, helps exporters.",
+   "source": "Neutral default: no shock"
+  },
+  {
+   "param": "capital_outflow",
+   "label": "Foreign investors pull out",
+   "group": "Rupee and money flows",
+   "unit": "% of GDP a year",
+   "scale": 100,
+   "default": 0.0,
+   "values": [
+    -0.02,
+    0.0,
+    0.03,
+    0.06
+   ],
+   "explain": "Investors sell and leave for 12 months. The rupee weakens, reserves shrink and firms pay more for loans.",
+   "source": "Neutral default: no shock"
+  },
+  {
+   "param": "foreign_rate",
+   "label": "Interest rates abroad",
+   "group": "Rupee and money flows",
+   "unit": "points",
+   "scale": 100,
+   "default": 0.0,
+   "values": [
+    -0.02,
+    0.0,
+    0.02,
+    0.04
+   ],
+   "explain": "Higher rates abroad attract money away from India, which weakens the rupee.",
+   "source": "Neutral default: no shock"
+  },
+  {
+   "param": "fx_intervention",
+   "label": "How hard the reserve bank defends the rupee",
+   "group": "Rupee and money flows",
+   "unit": "% of the dollar gap",
+   "scale": 100,
+   "default": 0.5,
+   "values": [
+    0.0,
+    0.5,
+    1.0
+   ],
+   "explain": "The share of missing dollars paid from reserves. More defence means a steadier rupee and fewer reserves. Only matters during another shock.",
+   "source": "guess"
+  },
+  {
+   "param": "remittances",
+   "label": "Money sent home from abroad",
+   "group": "Rupee and money flows",
+   "unit": "% change",
+   "scale": 100,
+   "default": 0.0,
+   "values": [
+    -0.5,
+    -0.3,
+    0.0,
+    0.2
+   ],
+   "explain": "One in five households has someone working abroad. When less arrives, they spend less and miss more EMIs.",
+   "source": "Neutral default: no shock"
+  },
+  {
+   "param": "rain_shortfall",
+   "label": "Monsoon rain missing",
+   "group": "Weather, food and health",
+   "unit": "% below normal",
+   "scale": 100,
+   "default": 0.0,
+   "values": [
+    -0.1,
+    0.0,
+    0.1,
+    0.2,
+    0.3
+   ],
+   "explain": "Less rain means smaller harvests and dearer food for 12 months. Poor households and unlucky farmers are hit first. Negative means good rains.",
+   "source": "Neutral default: no shock"
+  },
+  {
+   "param": "food_shock",
+   "label": "Food price shock",
+   "group": "Weather, food and health",
+   "unit": "% change",
+   "scale": 100,
+   "default": 0.0,
+   "values": [
+    -0.1,
+    0.0,
+    0.1,
+    0.2
+   ],
+   "explain": "Food gets dearer for any other reason. Families cut other spending.",
+   "source": "Neutral default: no shock"
+  },
+  {
+   "param": "pandemic",
+   "label": "Pandemic",
+   "group": "Weather, food and health",
+   "unit": "people infected by each case",
+   "scale": 1,
+   "default": 0.0,
+   "values": [
+    0.0,
+    1.5,
+    3.0,
+    6.0
+   ],
+   "explain": "An illness spreads through the friendship network. Ill people cannot work, and fear keeps shoppers at home.",
+   "source": "Neutral default: no shock"
+  },
+  {
+   "param": "lockdown",
+   "label": "Lockdown strictness, 3 months",
+   "group": "Weather, food and health",
+   "unit": "% of the 2020 lockdown",
+   "scale": 100,
+   "default": 0.0,
+   "values": [
+    0.0,
+    0.3,
+    0.6,
+    1.0
+   ],
+   "explain": "Slows infection, but stops part of work and spending.",
+   "source": "Neutral default: no shock"
+  }
+ ],
+ "outputs": [
+  {
+   "key": "cpi",
+   "label": "Consumer prices, with food",
+   "unit": "index",
+   "scale": 1,
+   "good": "down"
+  },
+  {
+   "key": "exports",
+   "label": "Exports",
+   "unit": "% of GDP",
+   "scale": 100,
+   "good": "up"
+  },
+  {
+   "key": "imports",
+   "label": "Imports",
+   "unit": "% of GDP",
+   "scale": 100,
+   "good": "none"
+  },
+  {
+   "key": "current_account",
+   "label": "Current account",
+   "unit": "% of GDP",
+   "scale": 100,
+   "good": "up"
+  },
+  {
+   "key": "rupee",
+   "label": "Rupees per dollar, 1 is normal",
+   "unit": "index",
+   "scale": 1,
+   "good": "none"
+  },
+  {
+   "key": "fx_reserves",
+   "label": "Dollar reserves",
+   "unit": "% of GDP",
+   "scale": 100,
+   "good": "up"
+  },
+  {
+   "key": "foreign_debt",
+   "label": "New bank borrowing from abroad",
+   "unit": "% of GDP",
+   "scale": 100,
+   "good": "down"
+  },
+  {
+   "key": "food_price",
+   "label": "Food price, 1 is normal",
+   "unit": "index",
+   "scale": 1,
+   "good": "down"
+  },
+  {
+   "key": "infected",
+   "label": "Households ill this month",
+   "unit": "%",
+   "scale": 100,
+   "good": "down"
+  }
+ ],
+ "links": [
+  {
+   "from": "Rest of the world",
+   "to": "Firms",
+   "label": "Export orders"
+  },
+  {
+   "from": "Firms",
+   "to": "Rest of the world",
+   "label": "Payments for oil and imports"
+  },
+  {
+   "from": "Rest of the world",
+   "to": "Households",
+   "label": "Money sent home"
+  },
+  {
+   "from": "Rest of the world",
+   "to": "Banks",
+   "label": "Loans and investment"
+  },
+  {
+   "from": "Reserve bank",
+   "to": "Rest of the world",
+   "label": "Dollars from reserves"
+  },
+  {
+   "from": "Households",
+   "to": "Rest of the world",
+   "label": "Food imports after a bad harvest"
+  }
+ ]
+}

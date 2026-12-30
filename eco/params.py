@@ -163,3 +163,54 @@ class Params:
     bond_buying: float = 0.0       # RBI bond purchases (+) or sales (-) a year, share of GDP
     buying_effect: float = 0.05    # GUESS: fall in the bond rate per 1.00 of GDP bought
     liquidity_scale: float = 0.01  # GUESS: spare cash, share of deposits, that moves the overnight rate most of the way
+    # --- feature/external: trade, rupee, oil, monsoon, pandemic (sources in docs/features/external.md) ---
+    # levers: every one is neutral at its default
+    world_demand: float = 0.0      # change in foreign income against its normal path, -0.05 = 5% lower
+    foreign_tariff: float = 0.0    # extra tariff other countries put on our exports
+    import_tariff: float = 0.0     # extra tariff we put on imports other than oil
+    oil_price: float = 0.0         # change in the world oil price, 0.5 = 50% dearer
+    rupee_shock: float = 0.0       # push on the rupee, 0.05 = 5% weaker
+    foreign_rate: float = 0.0      # change in interest rates abroad, 0.01 = 1 point
+    capital_outflow: float = 0.0   # money foreign investors pull out, share of yearly GDP, at a yearly pace
+    outflow_months: int = 12       # how long they keep pulling out
+    remittances: float = 0.0       # change in money sent home by workers abroad
+    rain_shortfall: float = 0.0    # monsoon rain below normal, 0.10 = 10% less; negative = good rains
+    rain_months: int = 12          # one harvest year
+    food_shock: float = 0.0        # food price change from any other cause
+    pandemic: float = 0.0          # people one sick person infects when nobody is careful, 0 = no pandemic
+    lockdown: float = 0.0          # 0 = open, 1 = as strict as India in April to June 2020
+    lockdown_months: int = 3
+    fx_intervention: float = 0.5   # GUESS: share of any dollar gap the reserve bank covers from its reserves
+    oil_pass: float = 0.7          # GUESS: share of an oil price rise passed on to buyers
+    open_economy: bool = False     # True: the rupee also reacts to the repo rate, and imports to demand at home
+    # facts and behaviour behind the levers
+    export_share: float = 0.222    # PUBLISHED: exports, share of GDP, 2025-26
+    import_share: float = 0.244    # PUBLISHED: imports, share of GDP, 2025-26
+    oil_share: float = 0.044       # PUBLISHED: oil imports, 174 of about 3,930 billion dollars of GDP, 2025-26
+    oil_export_share: float = 0.010 # PUBLISHED, scaled up: refined oil exports, 23 billion dollars in April to October 2025
+    current_account: float = -0.006  # PUBLISHED: share of GDP, 2025-26
+    remittance_share: float = 0.040  # PUBLISHED: share of GDP, 2025-26
+    fx_reserves: float = 0.175     # PUBLISHED: 689 billion dollars, March 2026, share of GDP
+    farm_share: float = 0.18       # PUBLISHED: farming, share of the economy, 2025-26
+    food_weight: float = 0.3675    # PUBLISHED: food in the consumer price index, 2024 series
+    food_need_share: float = 0.5   # GUESS: food in the basic needs of a household
+    rain_food_price: float = 0.27  # PUBLISHED: 10% less rain adds up to 1 point to inflation, through food
+    rain_harvest: float = 0.3      # GUESS: % of farm output lost per 1% less rain
+    food_elasticity: float = 0.4   # GUESS: % less food bought when it costs 1% more
+    world_elasticity: float = 1.5  # GUESS: % more exports when foreign income rises 1%
+    export_elasticity: float = 0.6 # GUESS: % more exports when they get 1% cheaper abroad
+    import_elasticity: float = 0.4 # GUESS: % fewer imports when they cost 1% more
+    import_income: float = 1.2     # GUESS: % more imports when demand at home rises 1%
+    oil_elasticity: float = 0.1    # GUESS
+    trade_months: float = 6.0      # GUESS: months for trade volumes to follow prices
+    import_pass: float = 0.2       # GUESS: share of dearer imports passed on to buyers
+    export_dollar: float = 0.6     # GUESS: share of a weaker rupee that exporters keep as higher rupee prices
+    fx_flow: float = 3.0           # GUESS: % weaker rupee when 1% of GDP a year leaves uncovered
+    fx_rate: float = 1.0           # GUESS: % stronger rupee per point of extra interest at home
+    outflow_risk: float = 1.0      # GUESS: points added to firm loan rates when 1% of GDP a year leaves
+    remittance_homes: float = 0.2  # GUESS: share of households with someone working abroad
+    lockdown_work: float = 0.28    # TUNED to output in April to June 2020: share of workers who cannot work in a full lockdown
+    lockdown_spend: float = 0.4    # TUNED, same: share of optional spending that stops in a full lockdown
+    lockdown_spread: float = 0.7   # GUESS: share of infections a full lockdown prevents
+    fear: float = 0.5              # GUESS: optional spending avoided, per share of households infected
+    immunity_months: float = 12.0  # GUESS
