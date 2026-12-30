@@ -90,7 +90,7 @@
     0.22
    ],
    "explain": "Extra tax on spending beyond five times basic needs. The highest value is the gap between India's 18% and 40% rates.",
-   "source": "https://www.india.gov.in/spotlight/gst-reforms-2025"
+   "source": "https://pib.gov.in/PressReleasePage.aspx?PRID=2279318"
   },
   {
    "param": "profit_tax",
@@ -255,7 +255,6 @@
    "default": 1.0,
    "values": [
     1.0,
-    0.03,
     0.015,
     0.0
    ],
@@ -289,7 +288,10 @@
     true
    ],
    "explain": "Uses an extra tax on pay instead of spending cuts. It only acts with a deficit or debt limit.",
-   "source": "guess"
+   "source": "guess",
+   "needs": {
+    "deficit_limit": 0.0
+   }
   },
   {
    "param": "bond_years",
@@ -304,7 +306,10 @@
     8.0
    ],
    "explain": "At 0 all debt follows the repo rate at once. With longer debt, a rate rise reaches the government's interest bill slowly.",
-   "source": "guess"
+   "source": "guess",
+   "needs": {
+    "repo_shift": 0.02
+   }
   },
   {
    "param": "bond_margin",
@@ -365,7 +370,10 @@
     0.06
    ],
    "explain": "What the rule aims for. A lower target means higher rates for a while. Needs the RBI rule on.",
-   "source": "https://www.rbi.org.in/Scripts/PublicationsView.aspx?id=21036"
+   "source": "https://www.upscprep.com/rbi-repo-hike-explained/",
+   "needs": {
+    "rbi_rule": true
+   }
   },
   {
    "param": "rbi_inflation_weight",
@@ -380,7 +388,10 @@
     2.5
    ],
    "explain": "Points the rate finally moves for each point of inflation away from target. Needs the RBI rule on.",
-   "source": "guess"
+   "source": "guess",
+   "needs": {
+    "rbi_rule": true
+   }
   },
   {
    "param": "rbi_jobs_weight",
@@ -395,7 +406,10 @@
     1.5
    ],
    "explain": "Points the rate finally falls for each point of extra unemployment. Needs the RBI rule on.",
-   "source": "guess"
+   "source": "guess",
+   "needs": {
+    "rbi_rule": true
+   }
   },
   {
    "param": "crr",

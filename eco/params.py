@@ -131,7 +131,7 @@ class Params:
     # reserve bank. crr, sdf_gap and msf_gap above are also levers
     repo_shift: float = 0.0        # added to the repo rate, whether it is fixed or set by the rule
     rbi_rule: bool = False         # the RBI sets the repo rate itself when no rate is given
-    rbi_target: float = 0.04       # PUBLISHED: inflation target
+    rbi_target: float = 0.04       # PUBLISHED: inflation target, kept until March 2031
     rbi_inflation_weight: float = 1.5  # GUESS: textbook Taylor rule
     rbi_jobs_weight: float = 0.5   # GUESS: cut in points per point of extra unemployment
     rbi_smoothing: float = 0.8     # GUESS: weight on the previous rate at each meeting

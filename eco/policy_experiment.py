@@ -12,8 +12,8 @@ from .world import World
 
 LIST = Path(__file__).parent.parent / "docs/features/policy.levers.json"
 SHOW = ("unemployment", "output", "price", "missed", "gov_deficit", "gov_debt")
-NEEDS = {"rbi_target": dict(rbi_rule=True), "rbi_inflation_weight": dict(rbi_rule=True),
-         "rbi_jobs_weight": dict(rbi_rule=True), "fiscal_by_tax": dict(deficit_limit=0.0), "bond_years": dict(repo_shift=0.02)}
+# levers that only act together with another one
+NEEDS = {x["param"]: x["needs"] for x in json.loads(LIST.read_text())["levers"] if "needs" in x}
 
 # published first-year output change per rupee: NIPFP working paper 2013-125 (nipfp.org.in/media/documents/WP_2013_125.pdf)
 PER_RUPEE = [("extra_spending", 0.01, "other day-to-day spending", 0.99), ("public_works", 0.01, "capital spending", 2.45),

@@ -1,7 +1,7 @@
 import json
 import numpy as np, pytest
 from eco import Params, World, policy
-from eco.policy_experiment import LIST, NEEDS, cases, play
+from eco.policy_experiment import LIST, cases, play
 
 
 @pytest.fixture(scope="module")
