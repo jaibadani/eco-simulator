@@ -32,6 +32,12 @@ Most of the harm does not come from higher EMIs on old loans. It comes from smal
 
 **Does size matter?** No. At 10 million citizens the 9.5% case gives +17.9% missed EMIs, against +18.2% at 100,000.
 
+## Credit model
+
+Eco can also add fintech lenders and a credit bureau. A logistic regression trained on simulated loans cut lenders' losses by about 46% compared with a plain score cut-off that approves the same share of applicants. The borrowers are simulated and the score is one I made up, so expect less in real life. Details are in [the step 12 report](docs/reports/step-12-credit.md).
+
+![Model against score](results/credit_model.png)
+
 Each step has a report in [docs/reports](docs/reports).
 
 ## Run it
@@ -47,6 +53,8 @@ python -m eco.sensitivity                           # move every guess, about 6 
 python -m eco.breaktest                             # try to break the banks
 python -m eco.scale 10000000                        # 10 million citizens, about 13 minutes and 6 GB
 python -m eco.scale_report                          # compare world sizes
+python -m eco.credit                                # train and test the credit model
+python -m eco.fintech_experiment                    # compare lending rules, about 2 minutes
 python -m eco.report                                # redraw the charts
 python -m pytest tests                              # the checks
 ```
@@ -62,6 +70,7 @@ python -m pytest tests                              # the checks
 | `eco/sensitivity.py`, `eco/sensitivity_report.py` | Moves each guess and charts what matters |
 | `eco/breaktest.py` | Extreme rates and a failing bank |
 | `eco/scale.py`, `eco/scale_report.py` | Runs and compares world sizes |
+| `eco/credit.py`, `eco/fintech_experiment.py` | Credit model and lending rules |
 | `eco/report.py` | Charts and summary table |
 | `app.py` | Dashboard |
 | `tests/` | Money adds up, calm stays calm, a failed bank hits its lenders |
@@ -77,7 +86,7 @@ Every month `audit()` checks every bank's books and the reserve bank's. A run st
 - Farming is not modelled separately, so the growth comparison is not exactly like for like.
 - Banks raise EMIs when rates rise. Real banks often lengthen the loan instead.
 - About 82 in 1,000 borrowers miss an EMI in a normal month here. That has not been checked against data.
-- No housing market, trade, fintech lenders or credit bureau yet.
+- No housing market or foreign trade. Fintech lenders are off in the main results.
 - A defaulted loan is cut and restructured. Homes are not sold.
 - Bank and debt figures come from summaries of the RBI's June 2026 report, not the report itself.
 - Only one run at 10 million citizens. Guesses were stress-tested one at a time, not in combination.

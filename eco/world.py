@@ -107,6 +107,23 @@ class World:
         borrower = (self.home + self.pers) > 0
         self.dep = np.where(borrower, p.borrower_buffer, 1) * self.buffer * self.income
         self.f_dep = wagebill * 2.0
+        # fintech lenders: small unsecured loans, paid for with their own money and bank loans
+        if p.fintech:
+            self.N = p.lenders
+            self.l_bank = g.choice(B, self.N, p=bank_w)
+            self.h_lender = g.integers(0, self.N, H)
+            self.l_equity = np.full(self.N, 0.002 * self.gdp0 / self.N)
+            self.l_dep, self.l_loan = np.zeros(self.N), np.zeros(self.N)
+            self.fin = np.zeros(H); self.fin_n = np.zeros(H, int); self.fin_miss = np.zeros(H, int)
+            self.fin_rate = np.full(H, p.repo + p.fintech_margin)
+            self.fin_record = np.full(H, -1)
+            self.score = np.clip(g.normal(730, 50, H), 300, 900)   # credit bureau
+            self.last_miss = np.full(H, 60.0)                      # months since a missed EMI
+            self.applications = []; self.records = 0; self.bad_records = []
+            start = self.l_equity.copy()                           # founders pay in from their deposits
+            paid = self.owner * start.sum()
+            paid = np.minimum(paid, self.dep); start *= paid.sum() / start.sum()
+            self.l_equity = start; self.dep -= paid; self.l_dep += start
         self.advance = np.zeros(B)
         D, L = self.deposits(), self.loans()
         self.reserve = 0.05 * D
@@ -140,11 +157,17 @@ class World:
     # ------------------------------------------------------------- accounting
     def by_h(self, x): return np.bincount(self.h_bank, x, self.B)
     def by_f(self, x): return np.bincount(self.f_bank, x, self.B)
-    def deposits(self): return self.by_h(self.dep) + self.by_f(self.f_dep)
-    def loans(self): return self.by_h(self.home + self.pers) + self.by_f(self.f_loan)
+    def by_l(self, x): return np.bincount(self.l_bank, x, self.B)
+
+    def deposits(self):
+        return self.by_h(self.dep) + self.by_f(self.f_dep) + (self.by_l(self.l_dep) if self.p.fintech else 0)
+
+    def loans(self):
+        return (self.by_h(self.home + self.pers) + self.by_f(self.f_loan)
+                + (self.by_l(self.l_loan) if self.p.fintech else 0))
 
     def rwa(self):  # riskier loans need more capital behind them
-        return self.by_h(0.35 * self.home + 1.25 * self.pers) + self.by_f(self.f_loan)
+        return self.by_h(0.35 * self.home + 1.25 * self.pers) + self.by_f(self.f_loan) + (self.by_l(self.l_loan) if self.p.fintech else 0)
 
     def pay_h(self, x):  # money arriving at (+) or leaving (-) households via another bank
         self.dep += x; self.reserve += self.by_h(x)
@@ -168,6 +191,9 @@ class World:
                  - self.deposits() - self.advance - self.equity)
         rb = self.rb_bond + self.advance.sum() - self.reserve.sum() - self.gov_cash
         err = max(np.abs(banks).max(), abs(rb)) / self.gdp0
+        if self.p.fintech:
+            lent = np.bincount(self.h_lender, self.fin, self.N)
+            err = max(err, np.abs(lent + self.l_dep - self.l_loan - self.l_equity).max() / self.gdp0)
         if err > tol:
             raise AssertionError(f"month {self.t}: money does not add up, error {err:.2e} of GDP")
         if self.dep.min() < -1e-3 or self.f_dep.min() < -1e-3:
@@ -270,7 +296,7 @@ class World:
         level = self.price @ self.weight / (1 + p.markup)
         plain = p.basic_needs * self.size * level
         needs = plain + self.hardship * p.hardship_cost * self.income
-        paid_emi = np.zeros(H); missed = np.zeros(H, bool)
+        paid_emi = np.zeros(H); missed = np.zeros(H, bool); owed = np.zeros(H)
         for kind, lgd, term in (("home", p.lgd_home, p.home_term), ("pers", p.lgd_personal, p.personal_term)):
             bal, left = getattr(self, kind), getattr(self, kind + "_n")
             rate, miss = getattr(self, kind + "_rate"), getattr(self, kind + "_miss")
@@ -291,7 +317,12 @@ class World:
             self.equity -= self.by_h(loss)
             miss[gone] = 0; left[gone] = term; self.barred[gone] = 36
             setattr(self, kind, bal); setattr(self, kind + "_n", left); setattr(self, kind + "_miss", miss)
-            paid_emi += due * ok; missed |= late_now
+            paid_emi += due * ok; missed |= late_now; owed += due
+        self.last_missed, self.last_due = missed.copy(), owed      # bank loans, for the household view on the website
+        fin = self._collect_fintech(needs) if p.fintech else None
+        if p.fintech:
+            paid_emi += fin["paid"]; missed |= fin["missed"]
+            self._update_scores(missed, paid_emi > 0)
         self.barred = np.maximum(self.barred - 1, 0)
 
         # 5b. new loans, sized so the EMI fits the income at today's rate
@@ -311,11 +342,14 @@ class World:
             getattr(self, kind + "_n")[new > 0] = term
             getattr(self, kind + "_rate")[new > 0] = rate
         self.dep += new_home + new_pers
+        new_fin = self._lend_fintech(luck, fit | (self.income > 1.2 * plain) & (self.barred == 0) & ~missed,
+                                     room - emi(new_pers, r_pers, p.personal_term), lend_repo, income, paid_emi,
+                                     firm_rate) if p.fintech else 0
 
         # 5c. spending: habit, part of any surprise income, and savings above the target
         target = np.where(paid_emi > 0, p.borrower_buffer, 1) * self.buffer * self.income * (1 + p.caution * (1 - self.confidence))
         usual = self.income + self.mpc * (income - self.income) - paid_emi
-        spend = usual + (self.dep - new_home - new_pers - target) / 24 + new_pers
+        spend = usual + (self.dep - new_home - new_pers - new_fin - target) / 24 + new_pers + new_fin
         cash = self.dep - new_home
         spend = np.clip(spend, np.minimum(needs, cash), cash)
 
@@ -324,6 +358,8 @@ class World:
         basket = (spend - informal) / p.shops
         order = np.bincount(self.shop.ravel(), np.repeat(basket, p.shops), F)
         cost_b = p.bank_cost / 12 * self.loans()
+        cost_l = p.fintech_cost / 12 * np.bincount(self.h_lender, self.fin, self.N) if p.fintech else np.zeros(1)
+        if p.fintech: cost_l = np.minimum(cost_l, self.l_dep)
         lean = 1 + p.stabiliser * np.clip(self.slack - self.normal_slack, -0.1, 0.1)
         public = self.public * trend * lean                 # government leans against booms and slumps
         # firms replace worn machines and move towards the capital they want; dearer loans mean less
@@ -336,7 +372,7 @@ class World:
         own = np.minimum(buy * (1 - p.invest_loan_share), 0.5 * self.f_dep)
         invest = borrow + own
         self.f_loan += borrow; self.f_dep += borrow
-        block = new_home.sum() + public + cost_b.sum() + invest.sum()
+        block = new_home.sum() + public + cost_b.sum() + invest.sum() + cost_l.sum()
         orders = (order + block * self.weight) / self.price
         fill = np.minimum(1, self.stock / np.maximum(orders, 1e-9))
         units = orders * fill
@@ -346,6 +382,7 @@ class World:
         self.pay_h(-(got + informal + new_home * served))
         self.gov_cash -= public * served
         self.equity -= cost_b * served; self.reserve -= cost_b * served
+        if p.fintech: self._pay_l(-cost_l * served); self.l_equity -= cost_l * served
         self.pay_f(-invest * served)
         self.capital += invest * served / (level * (1 + p.markup)) - wear * self.capital
         revenue = units * self.price
@@ -392,7 +429,7 @@ class World:
         self.reserve += net; self.equity += net; self.gov_cash -= net.sum()
         surplus = np.maximum(self.equity - p.capital_start * self.rwa(), 0) / 2
         self.equity -= surplus; self.reserve -= surplus
-        out = dividend.sum() + surplus.sum()
+        out = dividend.sum() + surplus.sum() + (self._close_fintech_month(firm_rate) if p.fintech else 0)
         div = self.owner * out
         self.pay_h(div); self._last_other = self._last_other + div
         # government borrows to refill its account
@@ -418,12 +455,13 @@ class World:
         self.gdp_smooth += (gdp - self.gdp_smooth) / 12
         err = self.audit()
         bad_h, bad_p = self.bad_loans()
-        has = (self.home + self.pers) > 0
+        fin_debt = self.fin if p.fintech else 0
+        has = (self.home + self.pers + fin_debt) > 0
         ratio = self.capital_ratio()
         row = dict(
             month=self.t, repo=repo, unemployment=unemployed, price=float(self.price @ self.weight),
             gdp=gdp, output=made.sum() + informal.sum() / level, spending=(got + informal).sum() / level,
-            household_debt=(self.home + self.pers).sum() / (12 * self.gdp_smooth),
+            household_debt=(self.home + self.pers + fin_debt).sum() / (12 * self.gdp_smooth),
             missed=missed.sum() / has.sum(), missed_households=int(missed.sum()), borrowers=int(has.sum()),
             bad_loans=(bad_h.sum() + bad_p.sum()) / (self.home + self.pers).sum(),
             emi_share=paid_emi.sum() / income.sum(), capital=(ratio * self.rwa()).sum() / self.rwa().sum(),
@@ -431,6 +469,12 @@ class World:
             advances=self.advance.sum() / (12 * self.gdp_smooth), new_loans=(new_home + new_pers).sum() / level,
             investment=(invest * served).sum() / level, firm_debt=self.f_loan.sum() / (12 * self.gdp_smooth),
             firm_missed=float((self.f_miss > 0).mean()), public=public * served / gdp, confidence=self.confidence.mean(), audit_error=err)
+        if p.fintech:
+            row.update(fin_loans=self.fin.sum() / (12 * self.gdp_smooth), fin_new=new_fin.sum() / level,
+                       fin_bad=(self.fin * (self.fin_miss >= p.miss_npa)).sum() / max(self.fin.sum(), 1),
+                       fin_loss=fin["loss"] / level, fin_equity=self.l_equity.sum() / (12 * self.gdp_smooth),
+                       fin_applied=self._applied, fin_approved=self._approved, score=self.score.mean(),
+                       fin_failures=self._l_failures)
         n_missed = np.bincount(self.group, missed, 10); n_has = np.bincount(self.group, has, 10)
         for i in range(10):
             row[f"missed_g{i + 1}"] = n_missed[i]; row[f"borrowers_g{i + 1}"] = n_has[i]
@@ -453,6 +497,96 @@ class World:
         rescue = np.where(failed, np.maximum(self.p.capital_min * self.rwa() - self.equity, 0), 0)
         self.bond += rescue; self.equity += rescue
         return int(failed.sum())
+
+    # ------------------------------------------------------- fintech lenders
+    def _pay_l(self, x): self.l_dep += x; self.reserve += self.by_l(x)
+
+    def _collect_fintech(self, needs):
+        """Fintech EMIs come after bank EMIs. Six missed in a row and the loan is written off."""
+        p = self.p
+        due = np.where(self.fin > 0, emi(self.fin, self.fin_rate, self.fin_n), 0)
+        ok = (self.fin > 0) & (self.dep - needs >= due)
+        late = (self.fin > 0) & ~ok
+        interest = self.fin * self.fin_rate / 12
+        self.pay_h(-due * ok)
+        self._pay_l(np.bincount(self.h_lender, due * ok, self.N))
+        self.l_equity += np.bincount(self.h_lender, interest * ok, self.N)
+        self.fin += (interest - due) * ok
+        self.fin_n -= ok
+        self.fin[(self.fin_n <= 0) & ok] = 0
+        # rounding dust from the last payment stays out of the lender's books
+        self.fin_miss = np.where(ok, 0, self.fin_miss + late)
+        if self.p.log_applications:
+            hit = (self.fin_miss == p.miss_npa) & (self.fin_record >= 0)
+            self.bad_records.extend(self.fin_record[hit].tolist())
+        gone = self.fin_miss >= p.fintech_writeoff
+        loss = self.fin * gone
+        self.l_equity -= np.bincount(self.h_lender, loss, self.N)
+        self.fin[gone] = 0; self.fin_miss[gone] = 0; self.fin_n[gone] = 0; self.barred[gone] = 36
+        self.score[gone] -= 120
+        return dict(paid=due * ok, missed=late, loss=loss.sum())
+
+    def _update_scores(self, missed, paying):
+        """Credit bureau: a missed EMI costs far more than an EMI paid on time earns."""
+        self.score += np.where(missed, -35, np.where(paying, 3, 0.5))
+        self.score = np.clip(self.score, 300, 900)
+        self.last_miss = np.where(missed, 0, np.minimum(self.last_miss + 1, 60))
+
+    FEATURES = ("score", "months since missed EMI", "EMI share of income", "months of savings", "log income per person",
+                "household is short of work", "share of self-employed workers", "this month's income / usual income")
+
+    def features(self, income, paid_emi):
+        workers = np.bincount(self.w_house, minlength=self.H)
+        return np.column_stack([
+            self.score, self.last_miss, np.minimum(paid_emi / self.income, 2), np.minimum(self.dep / self.income, 24),
+            np.log(self.income / self.wage_index / self.size),
+            np.bincount(self.w_house, self.job == -1, self.H) / workers,
+            np.bincount(self.w_house, self.job == -2, self.H) / workers, np.clip(income / self.income, 0, 3)])
+
+    def _lend_fintech(self, luck, able, room, repo, income, paid_emi, bank_rate):
+        p = self.p
+        u, z = luck.random(self.H), luck.uniform(0.5, 1.5, self.H)
+        short = self.dep < 0.5 * self.buffer * self.income          # low on savings: more likely to apply
+        apply = able & (self.fin == 0) & (u < p.fintech_demand * np.where(short, 2, 0.5)) & (room > 0)
+        idx = np.flatnonzero(apply)
+        x = self.features(income, paid_emi)[idx]
+        if p.credit_model is None: yes = x[:, 0] >= p.score_cutoff
+        else:
+            m = p.credit_model
+            risk = 1 / (1 + np.exp(-(m["bias"] + (x - m["mean"]) / m["scale"] @ np.array(m["weights"]))))
+            yes = risk <= p.risk_cutoff
+        open_ = self.l_equity > 0.02 * np.maximum(self.l_loan, 1)
+        yes &= open_[self.h_lender[idx]]
+        self._applied, self._approved = len(idx), int(yes.sum())
+        win = idx[yes]
+        rate = repo + p.fintech_margin
+        new = np.zeros(self.H)
+        new[win] = np.minimum(p.fintech_size * self.income[win] * z[win], room[win] / emi(1.0, rate, p.fintech_term))
+        need = np.bincount(self.h_lender, new, self.N)
+        borrow = np.maximum(need - 0.8 * self.l_dep, 0)             # lenders draw on their bank line
+        self.l_loan += borrow; self.l_dep += borrow
+        self._pay_l(-need); self.pay_h(new)
+        self.fin += new; self.fin_n[win] = p.fintech_term; self.fin_rate[win] = rate; self.fin_miss[win] = 0
+        if p.log_applications:
+            ids = np.arange(self.records, self.records + len(win)); self.records += len(win)
+            self.fin_record[win] = ids
+            self.applications.append((self.t, ids, x[yes]))
+        return new
+
+    def _close_fintech_month(self, bank_rate):
+        """Interest to banks, repay the bank line, pay owners, and deal with lenders that fail."""
+        cost = np.minimum(self.l_loan * bank_rate / 12, self.l_dep)
+        self.l_dep -= cost; self.l_equity -= cost; self.equity += self.by_l(cost)
+        back = np.minimum(self.l_loan, np.maximum(self.l_dep, 0) * 0.7)
+        self.l_dep -= back; self.l_loan -= back
+        book = self.l_dep + np.bincount(self.h_lender, self.fin, self.N)
+        extra = np.minimum(np.maximum(self.l_equity - self.p.fintech_capital * book, 0) * 0.3, 0.8 * self.l_dep)
+        self._pay_l(-extra); self.l_equity -= extra
+        broke = self.l_equity < 0                                   # banks lose what the lender cannot cover
+        hole = np.where(broke, np.minimum(-self.l_equity, self.l_loan), 0)
+        self.l_loan -= hole; self.l_equity += hole; self.equity -= self.by_l(hole)
+        self._l_failures = int(broke.sum())
+        return extra.sum()
 
     _last_other = 0
 

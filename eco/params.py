@@ -77,6 +77,21 @@ class Params:
     invest_months: float = 48.0    # GUESS: months to close the gap to the capital they want
     invest_loan_share: float = 0.3 # GUESS: part of investment paid with new loans
 
+    # --- fintech lenders and credit bureau (off unless fintech=True) ---
+    fintech: bool = False
+    lenders: int = 10
+    score_cutoff: float = 700      # GUESS: lowest credit score that gets a loan
+    credit_model: dict = None      # trained model from eco.credit; replaces the score cut-off
+    risk_cutoff: float = 0.10      # highest predicted chance of default that gets a loan
+    fintech_margin: float = 0.20   # GUESS: over repo
+    fintech_cost: float = 0.06     # GUESS: yearly running cost, share of loans
+    fintech_capital: float = 0.20  # GUESS: own money, share of assets
+    fintech_term: int = 12         # months
+    fintech_size: float = 1.5      # GUESS: loan size, months of income
+    fintech_demand: float = 0.02   # GUESS: monthly chance that a household applies
+    fintech_writeoff: int = 6      # GUESS: missed EMIs before write-off
+    log_applications: bool = False # keep records for training the credit model
+
     # --- networks ---
     social_links: int = 12         # GUESS
     social_weight: float = 0.2     # GUESS: influence of neighbours on confidence
