@@ -4,7 +4,7 @@ A simulated economy of citizens, households, firms, banks, a government and a re
 
 The first question: **when the reserve bank raises interest rates, which households stop paying their EMIs, and does that reach the banks?**
 
-This is a first draft with 100,000 citizens. It starts from published Indian figures where I have them, and from guesses everywhere else. It explains how a shock can spread. It does not forecast the Indian economy.
+It runs with up to 10 million citizens. Most results use 100,000, which gives the same answer much faster. It starts from published Indian figures where I have them, and from guesses everywhere else. It explains how a shock can spread. It does not forecast the Indian economy.
 
 ## Result so far
 
@@ -30,6 +30,8 @@ Most of the harm does not come from higher EMIs on old loans. It comes from smal
 
 **Is it right?** For a one-quarter, one-point rate rise, [a published estimate for India](https://econpapers.repec.org/paper/pramprapa/70631.htm) finds non-farm growth about 0.40 points lower at its worst. Eco gives 0.33. For inflation the published figure is 0.25 points lower and Eco gives 0.13, about half, even after tuning one wage dial towards it.
 
+**Does size matter?** No. At 10 million citizens the 9.5% case gives +17.9% missed EMIs, against +18.2% at 100,000.
+
 Each step has a report in [docs/reports](docs/reports).
 
 ## Run it
@@ -43,6 +45,8 @@ python -m eco.experiment --to 7.5 --by-channel      # which route does the damag
 python -m eco.benchmark                             # compare with published estimates
 python -m eco.sensitivity                           # move every guess, about 6 minutes
 python -m eco.breaktest                             # try to break the banks
+python -m eco.scale 10000000                        # 10 million citizens, about 13 minutes and 6 GB
+python -m eco.scale_report                          # compare world sizes
 python -m eco.report                                # redraw the charts
 python -m pytest tests                              # the checks
 ```
@@ -57,6 +61,7 @@ python -m pytest tests                              # the checks
 | `eco/benchmark.py` | Compares Eco with published estimates |
 | `eco/sensitivity.py`, `eco/sensitivity_report.py` | Moves each guess and charts what matters |
 | `eco/breaktest.py` | Extreme rates and a failing bank |
+| `eco/scale.py`, `eco/scale_report.py` | Runs and compares world sizes |
 | `eco/report.py` | Charts and summary table |
 | `app.py` | Dashboard |
 | `tests/` | Money adds up, calm stays calm, a failed bank hits its lenders |
@@ -75,4 +80,4 @@ Every month `audit()` checks every bank's books and the reserve bank's. A run st
 - No housing market, trade, fintech lenders or credit bureau yet.
 - A defaulted loan is cut and restructured. Homes are not sold.
 - Bank and debt figures come from summaries of the RBI's June 2026 report, not the report itself.
-- Not yet run at 10 million citizens. Guesses were stress-tested one at a time, not in combination.
+- Only one run at 10 million citizens. Guesses were stress-tested one at a time, not in combination.
