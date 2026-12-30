@@ -10,6 +10,7 @@ from .firms import Chain, once  # hook: firms
 from . import households  # hook: households
 from . import policy
 from . import external  # hook: external
+from . import finance                                   # hook: finance
 
 
 def emi(balance, yearly_rate, months):
@@ -166,6 +167,7 @@ class World:
         self.gdp_smooth = gdp_m
         policy.setup(self)  # hook: policy
         external.setup(self)  # hook: external
+        if p.finance: finance.start(self)                   # hook: finance
         self.audit()
 
     # ------------------------------------------------------------- accounting
@@ -181,7 +183,8 @@ class World:
                 + (self.by_l(self.l_loan) if self.p.fintech else 0))
 
     def rwa(self):  # riskier loans need more capital behind them
-        return self.by_h(0.35 * self.home + 1.25 * self.pers) + self.by_f(self.f_loan) + (self.by_l(self.l_loan) if self.p.fintech else 0)
+        p = self.p                                          # hook: finance (risk weights are levers)
+        return self.by_h(p.rw_home * self.home + p.rw_personal * self.pers) + self.by_f(p.rw_firm * self.f_loan) + (self.by_l(p.rw_fintech * self.l_loan) if p.fintech else 0)
 
     def pay_h(self, x):  # money arriving at (+) or leaving (-) households via another bank
         self.dep += x; self.reserve += self.by_h(x)
@@ -195,7 +198,8 @@ class World:
 
     def capital_ratio(self):
         h, q = self.bad_loans()
-        expected_loss = self.by_h(self.p.lgd_home * h + self.p.lgd_personal * q)
+        lgd = finance.home_lgd(self) if self.p.finance else self.p.lgd_home      # hook: finance
+        expected_loss = self.by_h(lgd * h + self.p.lgd_personal * q)
         return (self.equity - expected_loss) / self.rwa()
 
     def audit(self, tol=1e-9):
@@ -234,6 +238,7 @@ class World:
             self.credit_pace += 0.03 * pull * ((p.debt_to_gdp / r["household_debt"]) ** 2 - self.credit_pace)
             self.hardship_chance *= 1 + 0.05 * pull * np.clip(1 - r["bad_loans"] / p.bad_loans, -1, 1)
             self.hardship_chance = min(self.hardship_chance, 0.05)
+            if p.finance: finance.tune(self, pull)          # hook: finance
         self.clock = True  # hook: households
         self.pol.calm = False  # hook: policy
         return self
@@ -253,6 +258,7 @@ class World:
         u_in, u_out = luck.random(H), luck.random(H)        # illness, a failed crop, a bad debt
         self.hardship = np.where(self.hardship, u_out > 1 / p.hardship_months, u_in < self.hardship_chance)
         trend = (1 + p.inflation_trend) ** (self.t / 12)
+        if p.finance: finance.begin(self)                   # hook: finance
 
         # 1-2. repo rate, then floating loans follow after the delay
         repo = policy.set_repo(self, repo)  # hook: policy
@@ -278,10 +284,11 @@ class World:
         self.job[(self.job >= 0) & (u_quit < p.separation)] = -1
         ratio = self.capital_ratio()
         can_lend = ratio > p.capital_min
+        supply = finance.loan_supply(self, ratio) if p.finance else can_lend     # hook: finance
         want = np.maximum(self.sales + (p.stock_months * self.sales - self.stock) / 6, 0)
         limit = 6 * self.sales * self.price
         if self.chain: want, limit = self.chain.plan(self, want), self.chain.credit_limit(self)  # hook: firms
-        credit = np.maximum(limit - self.f_loan, 0) * can_lend[self.f_bank]
+        credit = np.maximum(limit - self.f_loan, 0) * supply[self.f_bank]
         want = np.minimum(want, 0.98 * (self.f_dep + credit) / self.wage_index)
         have = np.bincount(self.job[self.job >= 0], self.skill[self.job >= 0], F)
         goal = np.where(want < have, have + (want - have) / 3, want)
@@ -341,7 +348,7 @@ class World:
         plain = plain * self.x.need  # hook: external
         needs = plain + self.hardship * p.hardship_cost * self.income
         paid_emi = np.zeros(H); missed = np.zeros(H, bool); owed = np.zeros(H)
-        for kind, lgd, term in (("home", p.lgd_home, p.home_term), ("pers", p.lgd_personal, p.personal_term)):
+        for kind, lgd, term in (("home", finance.home_lgd(self, True) if p.finance else p.lgd_home, p.home_term), ("pers", p.lgd_personal, p.personal_term)):
             bal, left = getattr(self, kind), getattr(self, kind + "_n")
             rate, miss = getattr(self, kind + "_rate"), getattr(self, kind + "_miss")
             due = np.where(bal > 0, emi(bal, rate, left), 0)
@@ -349,7 +356,9 @@ class World:
             cost = bal * rate / 12
             if p.emi_holiday > 0: due, ok = households.holiday(self, due, ok, bal, left, miss)  # hook: households
             late_now = (bal > 0) & ~ok
-            grow = late_now & (miss < p.miss_npa)           # unpaid interest is added to the loan
+            pause = late_now & (self.holiday_rank < p.moratorium) if p.finance and p.moratorium else np.zeros(H, bool)  # hook: finance
+            late_now = late_now & ~pause
+            grow = pause | late_now & (miss < p.miss_npa)           # unpaid interest is added to the loan
             self.dep -= due * ok
             self.equity += self.by_h(cost * (ok | grow))
             bal = bal + np.where(ok, cost - due, 0) + cost * grow
@@ -363,6 +372,7 @@ class World:
             miss[gone] = 0; left[gone] = term; self.barred[gone] = 36
             setattr(self, kind, bal); setattr(self, kind + "_n", left); setattr(self, kind + "_miss", miss)
             paid_emi += due * ok; missed |= late_now; owed += due
+        if p.finance: finance.foreclose(self)               # hook: finance
         self.last_missed, self.last_due = missed.copy(), owed      # bank loans, for the household view on the website
         fin = self._collect_fintech(needs) if p.fintech else None
         if p.fintech:
@@ -377,9 +387,13 @@ class World:
             cap = room / emi(1.0, rate, term)
             size = np.minimum(mult * self.income * z * emi(1.0, self.p.repo + (rate - lend_repo), term)
                               / emi(1.0, rate, term), cap)
+            if p.finance: size = size * supply[self.h_bank]   # hook: finance
             return np.where(fit & (bal == 0) & (u < chance) & (room > 0), size, 0)
         r_home, r_pers = lend_repo + p.home_margin, lend_repo + p.personal_margin
         new_home = lend(u_home, z_home, self.home, self.chance_home, self.home_mult, r_home, p.home_term, room)
+        if p.finance:                                       # hook: finance
+            wish = lend(0.0, 1.0, self.home, 1.0, self.home_mult, r_home, p.home_term, room)
+            new_home = finance.home_loans(self, new_home, wish, room / emi(1.0, r_home, p.home_term), self.chance_home)
         new_pers = lend(u_pers, z_pers, self.pers, self.chance_pers, self.pers_mult, r_pers, p.personal_term,
                         room - emi(new_home, r_home, p.home_term))
         new_home, new_pers = new_home * scale, new_pers * scale  # hook: policy
@@ -388,6 +402,8 @@ class World:
             getattr(self, kind + "_n")[new > 0] = term
             getattr(self, kind + "_rate")[new > 0] = rate
         self.dep += new_home + new_pers
+        lent = new_home + new_pers
+        if p.finance: new_home = finance.buy_homes(self, new_home)               # hook: finance
         new_fin = self._lend_fintech(luck, fit | (self.income > 1.2 * plain) & (self.barred == 0) & ~missed,
                                      room - emi(new_pers, r_pers, p.personal_term), lend_repo, income, paid_emi,
                                      firm_rate) if p.fintech else 0
@@ -397,6 +413,7 @@ class World:
         if p.save_target != 1 or p.rate_saving: target = households.savings_target(self, target, money_repo)  # hook: households
         usual = self.income + self.mpc * (income - self.income) - paid_emi
         spend = usual + (self.dep - new_home - new_pers - new_fin - target) / 24 + new_pers + new_fin
+        if p.finance: spend = finance.extra_spending(self, spend)    # hook: finance
         cash = self.dep - new_home
         spend = np.clip(spend, np.minimum(needs, cash), cash)
         spend = external.contact(self, spend, np.minimum(needs, cash))  # hook: external
@@ -408,6 +425,7 @@ class World:
         cart = self.chain.cart(self, spend - informal) if self.chain else np.repeat(basket, p.shops).reshape(H, -1)  # hook: firms
         order = np.bincount(self.shop.ravel(), cart.ravel(), F)
         cost_b = p.bank_cost / 12 * self.loans()
+        if p.finance: cost_b = cost_b + self.fee_costs      # hook: finance
         cost_l = p.fintech_cost / 12 * np.bincount(self.h_lender, self.fin, self.N) if p.fintech else np.zeros(1)
         if p.fintech: cost_l = np.minimum(cost_l, self.l_dep)
         lean = 1 + p.stabiliser * np.clip(self.slack - self.normal_slack, -0.1, 0.1)
@@ -420,8 +438,9 @@ class World:
         cost_ref = old + p.firm_margin - p.inflation_trend + p.wear
         wanted = p.capital_months * self.sales_slow * (cost_now / cost_ref) ** -p.invest_reaction
         if self.chain: wanted = self.chain.wanted(self, wanted)  # hook: firms
+        if p.finance: wanted = wanted * finance.invest_boost(self)               # hook: finance
         buy = np.maximum(wear * self.capital + (wanted - self.capital) / p.invest_months, 0) * level * (1 + p.markup)
-        borrow = p.invest_loan_share * buy * can_lend[self.f_bank]
+        borrow = p.invest_loan_share * buy * supply[self.f_bank]
         borrow = borrow * scale  # hook: policy
         own = np.minimum(buy * (1 - p.invest_loan_share), 0.5 * self.f_dep)
         invest = borrow + own
@@ -459,6 +478,7 @@ class World:
         self.pay_h(earned)
         self._last_other = earned.copy()
         policy.gst_by_item(self, spend, plain, got)  # hook: policy
+        if p.finance: finance.payment_costs(self, got + informal, revenue * (1 - self.chain.sold / max(revenue.sum(), 1)) if self.chain else revenue)       # hook: finance
         self.sales += 0.2 * (orders - self.sales)
         self.sales_slow += (orders - self.sales_slow) / 36  # firms invest for the long run
 
@@ -481,7 +501,7 @@ class World:
         self.f_dep -= repay; self.f_loan -= repay
         dividend = np.maximum(self.f_dep - 2 * bill - (self.chain.debts() if self.chain else 0), 0) * 0.3  # hook: firms
         self.pay_f(-dividend)
-        top_up = np.maximum(3 * bill - self.f_loan, 0) / 48 * can_lend[self.f_bank]
+        top_up = np.maximum(3 * bill - self.f_loan, 0) / 48 * supply[self.f_bank]
         self.f_loan += top_up; self.f_dep += top_up         # keeps working-capital debt in line
         change = u_price < p.reprice
         gap = np.clip(self.stock / np.maximum(p.stock_months * self.sales, 1), 0.5, 1.5) - 1
@@ -506,6 +526,7 @@ class World:
         net = extra - charge                                # reserve bank passes its profit to government
         self.reserve += net; self.equity += net; self.gov_cash -= net.sum()
         surplus = np.maximum(self.equity - p.capital_start * self.rwa(), 0) / 2
+        if p.finance: surplus = finance.bank_payout(self)   # hook: finance
         self.equity -= surplus; self.reserve -= surplus
         out = dividend.sum() + surplus.sum() + (self._close_fintech_month(firm_rate) if p.fintech else 0)
         div = self.owner * out
@@ -518,6 +539,7 @@ class World:
         self.bond += issue * part; self.reserve -= issue * part; self.gov_cash += issue
         fails = self._bank_failures()
         policy.trade_bonds(self)  # hook: policy
+        if p.finance: finance.funding(self, money_repo)     # hook: finance
         short = p.crr * self.deposits() - self.reserve      # borrow from, or repay, the reserve bank
         move = np.where(short > 0, short, -np.minimum(-short, self.advance))
         self.advance += move; self.reserve += move
@@ -535,6 +557,7 @@ class World:
         if self.chain: gdp -= self.chain.sold  # hook: firms
         gdp = gdp + self.x.gdp_fix  # hook: external
         self.gdp_smooth += (gdp - self.gdp_smooth) / 12
+        if p.finance: finance.close_month(self, out, money_repo)                 # hook: finance
         err = self.audit()
         bad_h, bad_p = self.bad_loans()
         fin_debt = self.fin if p.fintech else 0
@@ -548,7 +571,7 @@ class World:
             bad_loans=(bad_h.sum() + bad_p.sum()) / (self.home + self.pers).sum(),
             emi_share=paid_emi.sum() / income.sum(), capital=(ratio * self.rwa()).sum() / self.rwa().sum(),
             weakest_bank=ratio.min(), failures=fails, gov_debt=(self.bond.sum() + self.rb_bond) / (12 * self.gdp_smooth),
-            advances=self.advance.sum() / (12 * self.gdp_smooth), new_loans=(new_home + new_pers).sum() / level,
+            advances=self.advance.sum() / (12 * self.gdp_smooth), new_loans=lent.sum() / level,
             investment=(invest * s_invest).sum() / level, firm_debt=self.f_loan.sum() / (12 * self.gdp_smooth),
             firm_missed=float((self.f_miss > 0).mean()), public=public * s_public / gdp, confidence=self.confidence.mean(), audit_error=err)
         if self.chain: row.update(self.chain.row(self))  # hook: firms
@@ -562,6 +585,7 @@ class World:
                        fin_applied=self._applied, fin_approved=self._approved, score=self.score.mean(),
                        fin_failures=self._l_failures)
         row.update(external.row(self, row))  # hook: external
+        if p.finance: row.update(finance.row(self))         # hook: finance
         n_missed = np.bincount(self.group, missed, 10); n_has = np.bincount(self.group, has, 10)
         for i in range(10):
             row[f"missed_g{i + 1}"] = n_missed[i]; row[f"borrowers_g{i + 1}"] = n_has[i]
@@ -578,11 +602,12 @@ class World:
             if not new.any(): break
             failed |= new
             for b in np.flatnonzero(new):
-                lost = 0.6 * self.interbank[:, b]
+                lost = self.p.interbank_lgd * self.interbank[:, b]
                 self.interbank[:, b] -= lost
                 self.equity -= lost; self.equity[b] += lost.sum()
         # the government rescues failed banks with new bonds so depositors are safe
         rescue = np.where(failed, np.maximum(self.p.capital_min * self.rwa() - self.equity, 0), 0)
+        if self.p.finance: rescue = finance.bail_in(self, rescue)                # hook: finance
         self.bond += rescue; self.equity += rescue
         return int(failed.sum())
 
@@ -643,11 +668,12 @@ class World:
             m = p.credit_model
             risk = 1 / (1 + np.exp(-(m["bias"] + (x - m["mean"]) / m["scale"] @ np.array(m["weights"]))))
             yes = risk <= p.risk_cutoff
+        if p.finance: yes = finance.fintech_rule(self, x, idx, yes, repo, bank_rate)        # hook: finance
         open_ = self.l_equity > 0.02 * np.maximum(self.l_loan, 1)
         yes &= open_[self.h_lender[idx]]
         self._applied, self._approved = len(idx), int(yes.sum())
         win = idx[yes]
-        rate = repo + p.fintech_margin
+        rate = max(min(repo + p.fintech_margin, p.fintech_rate_cap), 0.001)       # hook: finance (rate cap)
         new = np.zeros(self.H)
         new[win] = np.minimum(p.fintech_size * self.income[win] * z[win], room[win] / emi(1.0, rate, p.fintech_term))
         need = np.bincount(self.h_lender, new, self.N)
@@ -679,7 +705,7 @@ class World:
     _last_other = 0
 
     @property
-    def chance_home(self): return self._chance("home")
+    def chance_home(self): return self._chance("home") * getattr(self, "home_pace", 1.0)     # hook: finance
     @property
     def chance_pers(self): return self._chance("pers")
 
