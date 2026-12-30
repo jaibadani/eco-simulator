@@ -1,6 +1,6 @@
 # Trade, the rupee, oil, monsoon and pandemic
 
-**Finding: 12 outside shocks can now hit the economy, each with its own lever, and each pushes output, jobs and missed EMIs in the expected direction. Effects on prices are close to the Reserve Bank's own rules of thumb. Effects of oil on growth are about twice as strong as the Reserve Bank's.**
+**Finding: 12 outside shocks can now hit the economy, each with its own lever, and each pushes output, jobs and missed EMIs in the expected direction. Against the Reserve Bank's own rules of thumb, price effects come out at about half to four fifths of the published size, and oil hurts growth about twice as much.**
 
 Code: `eco/external.py`. Experiment: `python -m eco.external_experiment` (about 40 seconds). Tests: `tests/test_external.py`.
 
@@ -102,7 +102,7 @@ Against the Reserve Bank's scenarios (Monetary Policy Report, [October 2023](htt
 | Rupee 5% weaker | +0.25 | +0.22 | +0.35 | +0.28 |
 | Growth abroad 1 point lower | -0.30 | -0.39 | -0.15 | -0.08 |
 
-Eco's figures are first-year averages of output and price levels, in percent. The Reserve Bank does not state its exact horizon, so this is a rough comparison. I chose the two pass-through dials (`oil_pass`, `import_pass`) with its price figures in view, so the price match is not independent evidence. I did not tune the growth effects.
+Eco's figures are first-year averages of output and price levels, in percent. The Reserve Bank does not state its exact horizon, so this is a rough comparison. I chose the two pass-through dials (`oil_pass`, `import_pass`) with its price figures in view, so the price comparison is not independent evidence. I did not tune the growth effects.
 
 The lockdown dials were tuned: the worst quarter is 26% below normal. India's output was [23.9% below the year before](https://www.business-standard.com/amp/article/economy-policy/first-economic-contraction-in-4-decades-india-gdp-shrinks-23-9-in-q1fy21-120083101301_1.html) in April to June 2020, when some growth would have been normal.
 
