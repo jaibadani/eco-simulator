@@ -327,3 +327,5 @@ class Params:
     # fintech lenders (also need fintech=True)
     fintech_rate_cap: float = 1.0  # highest yearly rate lenders may charge
     data_sharing: float = 0.0      # applicants who share bank data, so the trained model judges them
+    # --- feature/validation (sources in docs/features/validation.md) ---
+    pass_through: float = 1.0      # share of a repo change that reaches the rate on new household loans; PUBLISHED: 0.64 to 0.74

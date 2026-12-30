@@ -271,6 +271,7 @@ class World:
             self.home_rate = np.where(self.floating, late + p.home_margin, self.home_rate)
         firm_rate = (late if "firms" in channels else old) + p.firm_margin
         lend_repo = repo if "credit" in channels else old
+        if p.pass_through != 1: lend_repo = old + p.pass_through * (lend_repo - old)  # hook: validation
         money_repo = repo if "money" in channels else old
         call, scale = policy.call_gap(self), policy.credit_scale(self)  # hook: policy
         firm_rate += call; lend_repo += call; money_repo += call  # hook: policy
