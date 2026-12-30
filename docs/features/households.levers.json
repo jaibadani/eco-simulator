@@ -1,0 +1,432 @@
+{
+ "feature": "households",
+ "switch": {
+  "people": true
+ },
+ "levers": [
+  {
+   "param": "participation",
+   "label": "People who want work",
+   "group": "People",
+   "unit": "% of people 15+",
+   "scale": 100,
+   "default": 0.593,
+   "values": [
+    0.56,
+    0.593,
+    0.63
+   ],
+   "explain": "More people look for work. Output grows, but it takes time for everyone to find a job.",
+   "source": "PLFS 2025",
+   "needs": {
+    "people": true
+   }
+  },
+  {
+   "param": "retire_age",
+   "label": "Retirement age",
+   "group": "People",
+   "unit": "years",
+   "scale": 1,
+   "default": 60,
+   "values": [
+    55,
+    60,
+    65
+   ],
+   "explain": "Older people work for longer, so more people compete for jobs and output grows.",
+   "source": "guess",
+   "needs": {
+    "people": true
+   }
+  },
+  {
+   "param": "birth_rate",
+   "label": "Births",
+   "group": "People",
+   "unit": "per 1,000 people a year",
+   "scale": 1,
+   "default": 18.4,
+   "values": [
+    10,
+    18.4,
+    25,
+    30
+   ],
+   "explain": "More children to feed now. They only start work after 18 years.",
+   "source": "SRS 2023",
+   "needs": {
+    "people": true
+   }
+  },
+  {
+   "param": "net_migration",
+   "label": "People moving in",
+   "group": "People",
+   "unit": "per 1,000 people a year",
+   "scale": 1,
+   "default": 0.0,
+   "values": [
+    -10,
+    0,
+    10,
+    20
+   ],
+   "explain": "Young workers move in, or leave if below zero.",
+   "source": "guess",
+   "needs": {
+    "people": true
+   }
+  },
+  {
+   "param": "farm_exit",
+   "label": "Farmers leaving for jobs",
+   "group": "Jobs",
+   "unit": "% a year",
+   "scale": 100,
+   "default": 0.01,
+   "values": [
+    0,
+    0.01,
+    0.03,
+    0.05
+   ],
+   "explain": "Farmers leave to look for a job. Those who find nothing go back after half a year.",
+   "source": "guess",
+   "needs": {
+    "people": true
+   }
+  },
+  {
+   "param": "gig_fallback",
+   "label": "Jobless turning to small self-employed work",
+   "group": "Jobs",
+   "unit": "% a month",
+   "scale": 100,
+   "default": 0.0,
+   "values": [
+    0,
+    0.1,
+    0.2
+   ],
+   "explain": "After three months without work, some people start small self-employed work.",
+   "source": "guess",
+   "needs": {
+    "people": true
+   }
+  },
+  {
+   "param": "graduates",
+   "label": "New workers with a degree",
+   "group": "Jobs",
+   "unit": "%",
+   "scale": 100,
+   "default": 0.2,
+   "values": [
+    0.1,
+    0.2,
+    0.4,
+    0.6
+   ],
+   "explain": "Only new workers are affected, so this acts slowly.",
+   "source": "guess",
+   "needs": {
+    "people": true
+   }
+  },
+  {
+   "param": "skill_loss",
+   "label": "Skill lost without work",
+   "group": "Jobs",
+   "unit": "% a month",
+   "scale": 100,
+   "default": 0.005,
+   "values": [
+    0,
+    0.005,
+    0.015,
+    0.03
+   ],
+   "explain": "People lose skill while out of work and earn less when they return.",
+   "source": "guess",
+   "needs": {
+    "people": true
+   }
+  },
+  {
+   "param": "training",
+   "label": "Jobless people trained",
+   "group": "Jobs",
+   "unit": "% a month",
+   "scale": 100,
+   "default": 0.0,
+   "values": [
+    0,
+    0.05,
+    0.1
+   ],
+   "explain": "The government pays firms to train people without work, which raises their skill.",
+   "source": "guess",
+   "needs": {
+    "people": true
+   }
+  },
+  {
+   "param": "pension",
+   "label": "Old-age pension",
+   "group": "Support",
+   "unit": "₹ a month",
+   "scale": 1,
+   "default": 0.0,
+   "values": [
+    0,
+    500,
+    1000,
+    2000
+   ],
+   "explain": "The government pays everyone aged 60 or more, using borrowed money.",
+   "source": "off by default",
+   "needs": {
+    "people": true
+   }
+  },
+  {
+   "param": "min_wage",
+   "label": "Minimum wage",
+   "group": "Jobs",
+   "unit": "₹ a month",
+   "scale": 1,
+   "default": 0.0,
+   "values": [
+    0,
+    5000,
+    7500,
+    10000,
+    12500
+   ],
+   "explain": "Firms top up low pay. They raise prices and let some workers go.",
+   "source": "off by default",
+   "needs": {}
+  },
+  {
+   "param": "save_target",
+   "label": "How much people want to save",
+   "group": "Households",
+   "unit": "times normal",
+   "scale": 1,
+   "default": 1.0,
+   "values": [
+    0.9,
+    1.0,
+    1.1,
+    1.2
+   ],
+   "explain": "When people save more they spend less, and firms need fewer workers.",
+   "source": "1 is the calibrated level",
+   "needs": {}
+  },
+  {
+   "param": "rate_saving",
+   "label": "Saving reacts to interest rates",
+   "group": "Households",
+   "unit": "% per point on the repo rate",
+   "scale": 100,
+   "default": 0.0,
+   "values": [
+    0,
+    0.05,
+    0.1
+   ],
+   "explain": "People save more when interest rates rise, so a rate rise cuts spending further. Does nothing unless the repo rate changes.",
+   "source": "guess",
+   "needs": {}
+  },
+  {
+   "param": "emi_extend",
+   "label": "Longer loans instead of higher EMIs",
+   "group": "Loans",
+   "unit": "% of home loans",
+   "scale": 100,
+   "default": 0.0,
+   "values": [
+    0,
+    0.5,
+    1
+   ],
+   "explain": "When rates rise, the bank keeps the EMI and adds months to the loan. Does nothing unless the repo rate changes.",
+   "source": "guess",
+   "needs": {}
+  },
+  {
+   "param": "emi_holiday",
+   "label": "EMI holiday",
+   "group": "Loans",
+   "unit": "% of borrowers",
+   "scale": 100,
+   "default": 0.0,
+   "values": [
+    0,
+    0.25,
+    0.5
+   ],
+   "explain": "Borrowers who are up to date skip their bank EMIs. Interest is added to the loan.",
+   "source": "off by default",
+   "needs": {}
+  }
+ ],
+ "outputs": [
+  {
+   "key": "population",
+   "label": "Population",
+   "unit": "people",
+   "scale": 1,
+   "good": "none"
+  },
+  {
+   "key": "seniors",
+   "label": "People aged 60 or more",
+   "unit": "% of people",
+   "scale": 100,
+   "good": "none"
+  },
+  {
+   "key": "children",
+   "label": "Children under 15",
+   "unit": "% of people",
+   "scale": 100,
+   "good": "none"
+  },
+  {
+   "key": "labour_force",
+   "label": "People working or looking for work",
+   "unit": "people",
+   "scale": 1,
+   "good": "none"
+  },
+  {
+   "key": "people_poor",
+   "label": "Poor",
+   "unit": "% of people",
+   "scale": 100,
+   "good": "down"
+  },
+  {
+   "key": "people_middle",
+   "label": "Middle class",
+   "unit": "% of people",
+   "scale": 100,
+   "good": "up"
+  },
+  {
+   "key": "gini",
+   "label": "Income inequality (Gini)",
+   "unit": "0 to 100",
+   "scale": 100,
+   "good": "down"
+  },
+  {
+   "key": "saving_rate",
+   "label": "Household saving",
+   "unit": "% of income",
+   "scale": 100,
+   "good": "none"
+  },
+  {
+   "key": "pay",
+   "label": "Average pay of employees",
+   "unit": "₹ a month, first-month prices",
+   "scale": 1,
+   "good": "up"
+  },
+  {
+   "key": "jobless_youth",
+   "label": "Unemployment under 30",
+   "unit": "%",
+   "scale": 100,
+   "good": "down"
+  },
+  {
+   "key": "jobs_farming",
+   "label": "Workers in farming",
+   "unit": "%",
+   "scale": 100,
+   "good": "none"
+  },
+  {
+   "key": "jobs_manufacturing",
+   "label": "Workers in manufacturing",
+   "unit": "%",
+   "scale": 100,
+   "good": "none"
+  },
+  {
+   "key": "jobs_construction",
+   "label": "Workers in construction",
+   "unit": "%",
+   "scale": 100,
+   "good": "none"
+  },
+  {
+   "key": "jobs_trade",
+   "label": "Workers in trade",
+   "unit": "%",
+   "scale": 100,
+   "good": "none"
+  },
+  {
+   "key": "jobs_services",
+   "label": "Workers in services",
+   "unit": "%",
+   "scale": 100,
+   "good": "none"
+  },
+  {
+   "key": "self_employed",
+   "label": "Self-employed workers",
+   "unit": "%",
+   "scale": 100,
+   "good": "none"
+  },
+  {
+   "key": "missed_poor",
+   "label": "Poor borrowers missing an EMI",
+   "unit": "%",
+   "scale": 100,
+   "good": "down"
+  },
+  {
+   "key": "missed_middle",
+   "label": "Middle-class borrowers missing an EMI",
+   "unit": "%",
+   "scale": 100,
+   "good": "down"
+  }
+ ],
+ "links": [
+  {
+   "from": "Government",
+   "to": "Households",
+   "label": "Pensions"
+  },
+  {
+   "from": "Government",
+   "to": "Firms",
+   "label": "Paid training"
+  },
+  {
+   "from": "Firms",
+   "to": "Households",
+   "label": "Minimum wage top-up"
+  },
+  {
+   "from": "Banks",
+   "to": "Households",
+   "label": "EMI holiday, longer loans"
+  },
+  {
+   "from": "Farming",
+   "to": "City jobs",
+   "label": "Workers moving"
+  }
+ ]
+}

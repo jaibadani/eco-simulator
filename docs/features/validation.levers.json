@@ -1,0 +1,20 @@
+{
+ "feature": "validation",
+ "levers": [
+  {
+   "param": "pass_through",
+   "label": "How much of a repo change reaches new loans",
+   "group": "Reserve bank",
+   "unit": "%",
+   "scale": 100,
+   "default": 1.0,
+   "values": [
+    0.4,
+    0.7,
+    1.0
+   ],
+   "explain": "At 70%, a 1 point repo rise makes new household loans 0.7 points dearer. In 2025 and 2026, 64% to 74% of the repo cuts reached new loans.",
+   "source": "published"
+  }
+ ]
+}
