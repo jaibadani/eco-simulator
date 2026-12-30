@@ -375,6 +375,7 @@ class World:
         basket = (spend - informal) / p.shops
         order = np.bincount(self.shop.ravel(), np.repeat(basket, p.shops), F)
         cost_b = p.bank_cost / 12 * self.loans()
+        if p.finance: cost_b = cost_b + self.fee_costs      # hook: finance
         cost_l = p.fintech_cost / 12 * np.bincount(self.h_lender, self.fin, self.N) if p.fintech else np.zeros(1)
         if p.fintech: cost_l = np.minimum(cost_l, self.l_dep)
         lean = 1 + p.stabiliser * np.clip(self.slack - self.normal_slack, -0.1, 0.1)
@@ -446,8 +447,8 @@ class World:
         charge = self.advance * (money_repo + p.msf_gap) / 12
         net = extra - charge                                # reserve bank passes its profit to government
         self.reserve += net; self.equity += net; self.gov_cash -= net.sum()
-        goal = finance.capital_goal(self) if p.finance else p.capital_start      # hook: finance
-        surplus = np.maximum(self.equity - goal * self.rwa(), 0) / 2
+        surplus = np.maximum(self.equity - p.capital_start * self.rwa(), 0) / 2
+        if p.finance: surplus = finance.bank_payout(self)   # hook: finance
         self.equity -= surplus; self.reserve -= surplus
         out = dividend.sum() + surplus.sum() + (self._close_fintech_month(firm_rate) if p.fintech else 0)
         div = self.owner * out
@@ -584,7 +585,7 @@ class World:
         yes &= open_[self.h_lender[idx]]
         self._applied, self._approved = len(idx), int(yes.sum())
         win = idx[yes]
-        rate = min(repo + p.fintech_margin, p.fintech_rate_cap)                  # hook: finance (rate cap)
+        rate = max(min(repo + p.fintech_margin, p.fintech_rate_cap), 0.001)       # hook: finance (rate cap)
         new = np.zeros(self.H)
         new[win] = np.minimum(p.fintech_size * self.income[win] * z[win], room[win] / emi(1.0, rate, p.fintech_term))
         need = np.bincount(self.h_lender, new, self.N)

@@ -34,6 +34,9 @@ def start(w):
     w.stock_cap, w.stock_scale = p.market_to_gdp * w.gdp0, None
     w.stock_growth = p.inflation_trend / 12
     w.stock_slow = w.stock_cap
+    w.fee_costs = np.zeros(w.B)
+    w.postponed = np.zeros(H)                                       # purchases put off by a UPI outage
+    w.bank_worth = w.equity.copy()
     w.payout = None                                                 # smoothed monthly dividends
 
     w.ib_line = w.interbank > 0                                     # who has a lending relationship with whom
@@ -96,6 +99,20 @@ def capital_goal(w):
     return p.capital_min + p.capital_buffer + p.ccyb + p.capital_cushion
 
 
+def bank_payout(w):
+    """Dividends: whatever is above the goal, half at a time. A bank below its goal but above the legal
+    buffers still pays out part of its profit, so it rebuilds capital slowly."""
+    p = w.p
+    rwa = w.rwa()
+    above = np.maximum(w.equity - capital_goal(w) * rwa, 0) / 2
+    floor = (p.capital_min + p.capital_buffer + p.ccyb) * rwa
+    profit = np.maximum(w.equity - w.bank_worth, 0)
+    part = np.minimum(p.bank_payout * profit, np.maximum(w.equity - floor, 0))
+    out = np.maximum(above, part)
+    w.bank_worth = w.equity - out
+    return out
+
+
 def loan_supply(w, ratio):
     """Share of the normal amount each bank is willing to lend, from 0 to 1."""
     p = w.p
@@ -152,7 +169,9 @@ def home_loans(w, new, wish, cap, chance):
     ltv = min(p.ltv_max, 1.0)
     price = np.minimum(np.minimum(wish / LTV_NORMAL, np.maximum(cap, 0) / ltv),
                        0.6 * w.dep / max(1 - ltv + p.stamp_duty, 1e-3))
-    price = np.where(price >= 0.6 * wish / LTV_NORMAL, price, 0)    # too poor for a home like theirs: no purchase
+    dear = w.house_price / _level(w) / w.house_real                 # real home prices against normal
+    least = p.smallest_home * w.home_mult * w.income / LTV_NORMAL * dear
+    price = np.where((wish > 0) & (price >= least), price, 0)       # too poor for a home like theirs: no purchase
     w.home_wish = chance * price.sum()                              # expected, so prices do not jump on luck
     if w.home_cash is None: w.home_cash = w.home_wish * (1 / p.home_loan_buyers - 1) / w.gdp_smooth
     return np.where(new > 0, ltv * price, 0)
@@ -201,7 +220,10 @@ def extra_spending(w, spend):
     w.house_slow = w.house_slow * grow + (w.house_price - w.house_slow) / 36
     w.stock_slow = w.stock_slow * grow + (w.stock_cap - w.stock_slow) / 36
     spend = spend + (p.house_wealth * w.house * (w.house_price - w.house_slow) + p.stock_wealth * w.owner * (w.stock_cap - w.stock_slow)) / 12
-    return spend * (1 - p.upi_outage * (1 - p.cash_fallback) * _digital(w))
+    spend = spend + w.postponed
+    lost = spend * p.upi_outage * (1 - p.cash_fallback) * _digital(w)
+    w.postponed = 0.7 * lost                                        # most of it is bought a month later
+    return spend - lost
 
 
 def invest_boost(w):
@@ -225,7 +247,8 @@ def _share_prices(w, payout, rate):
     g = float(np.clip(g, -0.5, 0.5))
     w.stock_growth += (g - w.stock_growth) / 3
     w.stock_cap *= np.exp(g)
-    tax = np.minimum(w.owner * p.stock_tax * p.stock_turnover / 12 * w.stock_cap, 0.1 * w.dep)
+    trades = p.stock_turnover * np.exp(-p.tax_calms * (p.stock_tax - 0.001))
+    tax = np.minimum(w.owner * p.stock_tax * trades / 12 * w.stock_cap, 0.1 * w.dep)
     w.pay_h(-tax); w.gov_cash += tax.sum()
 
 
@@ -244,6 +267,7 @@ def payment_costs(w, spent, revenue):
     digital = float((share * spent).sum() / max(spent.sum(), 1))
     fee_f = np.minimum((p.upi_mdr * digital + p.cash_cost * (1 - digital)) * revenue, 0.5 * w.f_dep)
     w.f_dep -= fee_f; w.equity += w.by_f(fee_f)
+    w.fee_costs = w.by_h(fee_h) + w.by_f(fee_f)                     # banks spend it next month on running the system
     w.fx["payment_fees"] = (fee_h.sum() + fee_f.sum()) / _level(w)
     friends = w.upi[w.friends].mean(1)
     keen = w.upi_taste + _z(p.upi_share) + p.upi_social * (friends - p.upi_share) - p.upi_fee_pain * p.upi_user_fee

@@ -104,6 +104,7 @@ class Params:
     capital_buffer: float = 0.025  # PUBLISHED: capital conservation buffer
     ccyb: float = 0.0              # PUBLISHED: countercyclical buffer, not switched on in India
     capital_cushion: float = 0.062 # TUNED: extra capital banks choose to hold, so the total is capital_start
+    bank_payout: float = 0.75      # GUESS: part of profit paid out while below the capital goal
     capital_squeeze: float = 3.4   # PUBLISHED: 1 point too little capital cuts lending 2.3% to 4.5%
     rw_home: float = 0.35          # PUBLISHED: risk weight, most home loans
     rw_personal: float = 1.25      # PUBLISHED: risk weight, consumer credit
@@ -128,9 +129,10 @@ class Params:
     stamp_duty: float = 0.06       # GUESS: tax on home purchases, differs by state
     foreclosure: float = 0.3       # GUESS: defaulted homes that the bank sells
     forced_discount: float = 0.25  # GUESS: price cut in a forced sale
+    smallest_home: float = 0.5     # GUESS: people do not buy a home below this share of the usual one
     owner_share: float = 0.80      # GUESS: households that own a home
     house_months: float = 48.0     # GUESS: home value, months of income
-    home_loan_buyers: float = 0.5  # TUNED: part of housing demand that depends on loans
+    home_loan_buyers: float = 0.25 # TUNED: part of housing demand that depends on loans
     home_turnover: float = 0.03    # GUESS: homes listed each year
     home_wear: float = 0.01        # GUESS: housing worn out each year
     new_build: float = 0.6         # GUESS: part of loan-financed purchases that are new homes
@@ -141,7 +143,7 @@ class Params:
     # shares
     market_to_gdp: float = 1.2     # PUBLISHED: listed shares against GDP, about
     equity_premium: float = 0.05   # GUESS: extra yearly return asked for holding shares
-    rate_belief: float = 0.35      # TUNED: part of a rate change investors think will last
+    rate_belief: float = 0.20      # TUNED: part of a rate change investors think will last
     trend_chasers: float = 0.5     # GUESS: how strongly recent price moves feed on themselves
     market_noise: float = 0.04     # GUESS: monthly news shocks
     foreign_flow: float = 0.0      # net foreign buying each month, share of market value
