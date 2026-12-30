@@ -58,3 +58,15 @@ def test_every_planned_change_runs(base):
     for what in fx.PLAN.values():
         w = base.branch(); repo = fx.change(w, what)
         for _ in range(3): assert w.step(repo)["audit_error"] < 1e-9
+
+
+def test_extra_public_spending_raises_output_and_dear_oil_does_not_sink_energy_firms():
+    up, energy = [], []
+    for s in range(4):
+        w = full_world(citizens=30_000, seed=50 + s); a, b, c = w.branch(), w.branch(), w.branch()
+        b.p.extra_spending, c.p.oil_price = 0.01, 0.5
+        A, B, C = ([x.step() for _ in range(36)] for x in (a, b, c))
+        mean = lambda rows, k: np.mean([r[k] for r in rows])
+        up.append(mean(B, "output") / mean(A, "output") - 1)
+        energy.append(mean(C[24:], "price_energy") / mean(A[24:], "price_energy"))
+    assert np.mean(up) > 0 and np.mean(energy) < 1.5

@@ -108,7 +108,7 @@ The lockdown dials were tuned: the worst quarter is 26% below normal. India's ou
 
 ## What is wrong or doubtful
 
-- **Oil hurts growth about twice as much as published.** Eco has no fuel tax cut to soften the blow.
+- **Oil hurts growth about twice as much as published.** Eco has no fuel tax cut to soften the blow. With the supply chain on, the state carries the part of the oil bill that buyers do not pay, through fuel tax cuts and state oil companies. Before that fix energy firms carried it and went bankrupt.
 - **Rain is probably too harmful to output.** The 0.3% of harvest lost per 1% less rain is a guess, and the whole shortfall is imported at once. Without the harvest loss, output falls 0.14% rather than 1.14%.
 - **Whether investors leaving hurts depends on a guess.** With loan rates rising 1 point per 1% of GDP withdrawn, output falls in year 1 and then recovers through exports. At 0.25 points it does not fall at all. At 2 points it falls 0.9%. Foreign-currency debt of firms, which would make it worse, is missing.
 - **Unemployment rises too little in a lockdown.** People sent home without pay still count as employed.
