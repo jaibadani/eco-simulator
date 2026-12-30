@@ -97,3 +97,51 @@ class Params:
     social_weight: float = 0.2     # GUESS: influence of neighbours on confidence
     caution: float = 0.5           # GUESS: extra savings wanted when confidence is lost
     shops: int = 3                 # GUESS: firms each household buys from
+
+    # --- feature/firms: sectors and supply chains (needs sectors=True, except markup_shift) ---
+    sectors: bool = False          # switch, fixed when the world is built
+    markup_shift: float = 0.0      # added to every firm's markup, works without sectors too
+    productivity: float = 1.0      # output per worker, all firms
+    productivity_spread: float = 0.10 # GUESS: how much firms in a sector differ
+    competition: float = 0.7       # GUESS: how far rivals' costs, not its own, set a firm's price
+    price_sensitivity: float = 5.0 # GUESS: how strongly buyers prefer cheaper firms
+    switching: float = 0.05        # GUESS: buyers who look at a rival each month
+    invoice_months: float = 1.5    # PUBLISHED: 43 days on average, ggaindia.com debtor days benchmark, FY 2025-26
+    input_months: float = 1.0      # GUESS: stores of inputs, months of use
+    restock_months: float = 12.0   # GUESS: months to bring input stores back to target
+    input_need: float = 0.7        # GUESS: output lost when an input runs out (1 = all of it)
+    shortage_pricing: float = 0.4  # GUESS: monthly price rise if no order can be filled; it fades by a tenth a month
+    spare_capacity: float = 0.25   # GUESS: output machines could add on top of normal
+    credit_months: float = 9.0     # TUNED towards published exits: most a bank lends a firm, months of value added
+    bankrupt_months: int = 3       # GUESS: months of unpaid bills before a firm closes
+    entry_rate: float = 0.08       # GUESS: monthly chance that an empty plant reopens
+    entry_size: float = 0.5        # GUESS: a new firm's size against the usual for its plant
+    food_tilt: float = 0.25        # GUESS: extra food share of the poorest against the richest
+    basket_rigidity: float = 0.5   # GUESS: 0 = fixed rupees per sector, 1 = fixed quantities
+    # share of normal output a sector can make (below 1 = a supply cut)
+    supply_farming: float = 1.0
+    supply_goods: float = 1.0
+    supply_energy: float = 1.0
+    supply_materials: float = 1.0
+    supply_construction: float = 1.0
+    supply_trade: float = 1.0
+    supply_business: float = 1.0
+    supply_public: float = 1.0
+    # price a sector charges against normal
+    pricing_farming: float = 1.0
+    pricing_goods: float = 1.0
+    pricing_energy: float = 1.0
+    pricing_materials: float = 1.0
+    pricing_construction: float = 1.0
+    pricing_trade: float = 1.0
+    pricing_business: float = 1.0
+    pricing_public: float = 1.0
+    # how much households want of a sector's goods against normal
+    demand_farming: float = 1.0
+    demand_goods: float = 1.0
+    demand_energy: float = 1.0
+    demand_materials: float = 1.0
+    demand_construction: float = 1.0
+    demand_trade: float = 1.0
+    demand_business: float = 1.0
+    demand_public: float = 1.0

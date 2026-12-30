@@ -6,6 +6,7 @@ customers of different banks also move bank reserves. `audit()` checks all of it
 import copy
 import numpy as np
 from .params import Params
+from .firms import Chain  # hook: firms
 
 
 def emi(balance, yearly_rate, months):
@@ -43,6 +44,7 @@ class World:
         self.weight = (1 - g.random(F)) ** (-1 / p.size_tail)
         self.weight = np.minimum(self.weight, 60)
         self.weight /= self.weight.sum()
+        self.chain = Chain(self) if p.sectors else None  # hook: firms
         self.job = g.choice(F, W, p=self.weight)
         self.job[g.random(W) < 0.5] = -2
         self.job[g.random(W) < p.unemployment] = -1
@@ -50,6 +52,7 @@ class World:
 
         # shopping, banking and social graphs
         self.shop = g.choice(F, (H, p.shops), p=self.weight)
+        if self.chain: self.chain.links(self)  # hook: firms
         bank_w = g.lognormal(0, 0.8, B); bank_w /= bank_w.sum()
         self.h_bank = g.choice(B, H, p=bank_w)
         self.f_bank = g.choice(B, F, p=bank_w)
@@ -67,7 +70,9 @@ class World:
         own = self.skill * (self.job != -1)
         income = np.bincount(self.w_house, own, H)
         self.income = np.maximum(income, 1000.0)            # smoothed monthly income
-        gdp_m = (self.sales * self.price).sum() + own[self.job == -2].sum()
+        formal = (self.sales * self.price).sum()
+        if self.chain: formal = self.chain.value_added(self)  # hook: firms
+        gdp_m = formal + own[self.job == -2].sum()
         self.gdp0 = gdp_m * 12
         rank = np.argsort(np.argsort(self.income)) / H
         self.group = np.minimum((rank * 10).astype(int), 9)  # fixed starting income group
@@ -76,6 +81,7 @@ class World:
         owner = np.where(rank > 0.9, self.income, 0)
         self.owner = owner / owner.sum()
         self.confidence = np.ones(H)
+        if self.chain: self.chain.open_books(self, wagebill)  # hook: firms
 
         # household loans, scaled to published debt
         def loans(holders, term, multiple, eligible):
@@ -102,6 +108,7 @@ class World:
         self.f_miss = np.zeros(F, int)
         self.sales_slow = self.sales.copy()
         self.capital = p.capital_months * self.sales        # machines, in units of goods
+        if self.chain: self.capital *= self.chain.need()  # hook: firms
 
         # deposits, then bank balance sheets that add up
         borrower = (self.home + self.pers) > 0
@@ -148,7 +155,7 @@ class World:
         self.credit_pace = 1.0
         self.normal_slack = p.unemployment                  # job market slack at which wages follow the trend
         inf = own[self.job == -2].sum()
-        self.informal_share = inf / (inf + 0.8 * (self.sales * self.price).sum())
+        self.informal_share = inf / (inf + 0.8 * formal)  # hook: firms
         self.self_luck = np.zeros(W)
         self.public = p.public_spending * gdp_m             # the main calibration dial
         self.gdp_smooth = gdp_m
@@ -194,6 +201,7 @@ class World:
         if self.p.fintech:
             lent = np.bincount(self.h_lender, self.fin, self.N)
             err = max(err, np.abs(lent + self.l_dep - self.l_loan - self.l_equity).max() / self.gdp0)
+        if self.chain: err = max(err, self.chain.audit(self))  # hook: firms
         if err > tol:
             raise AssertionError(f"month {self.t}: money does not add up, error {err:.2e} of GDP")
         if self.dep.min() < -1e-3 or self.f_dep.min() < -1e-3:
@@ -250,7 +258,9 @@ class World:
         ratio = self.capital_ratio()
         can_lend = ratio > p.capital_min
         want = np.maximum(self.sales + (p.stock_months * self.sales - self.stock) / 6, 0)
-        credit = np.maximum(6 * self.sales * self.price - self.f_loan, 0) * can_lend[self.f_bank]
+        limit = 6 * self.sales * self.price
+        if self.chain: want, limit = self.chain.plan(self, want), self.chain.credit_limit(self)  # hook: firms
+        credit = np.maximum(limit - self.f_loan, 0) * can_lend[self.f_bank]
         want = np.minimum(want, 0.98 * (self.f_dep + credit) / self.wage_index)
         have = np.bincount(self.job[self.job >= 0], self.skill[self.job >= 0], F)
         goal = np.where(want < have, have + (want - have) / 3, want)
@@ -270,7 +280,7 @@ class World:
         self.job[seekers[:n]] = opening[:n]
         on = self.job >= 0
         made = np.bincount(self.job[on], self.skill[on], F)
-        self.stock += made
+        self.stock += self.chain.produce(self, made) if self.chain else made  # hook: firms
         unemployed = (self.job == -1).mean()
         # job market slack: goes negative when firms cannot fill their openings
         have = made
@@ -294,7 +304,7 @@ class World:
 
         # 5a. EMIs come first, after basic needs
         level = self.price @ self.weight / (1 + p.markup)
-        plain = p.basic_needs * self.size * level
+        plain = p.basic_needs * self.size * (self.chain.needs_level(self) if self.chain else level)  # hook: firms
         needs = plain + self.hardship * p.hardship_cost * self.income
         paid_emi = np.zeros(H); missed = np.zeros(H, bool); owed = np.zeros(H)
         for kind, lgd, term in (("home", p.lgd_home, p.home_term), ("pers", p.lgd_personal, p.personal_term)):
@@ -356,38 +366,48 @@ class World:
         # 6. firms sell; self-employed take a share; homes, public and bank spending go to firms
         informal = spend * self.informal_share
         basket = (spend - informal) / p.shops
-        order = np.bincount(self.shop.ravel(), np.repeat(basket, p.shops), F)
+        cart = self.chain.cart(self, spend - informal) if self.chain else np.repeat(basket, p.shops).reshape(H, -1)  # hook: firms
+        order = np.bincount(self.shop.ravel(), cart.ravel(), F)
         cost_b = p.bank_cost / 12 * self.loans()
         cost_l = p.fintech_cost / 12 * np.bincount(self.h_lender, self.fin, self.N) if p.fintech else np.zeros(1)
         if p.fintech: cost_l = np.minimum(cost_l, self.l_dep)
         lean = 1 + p.stabiliser * np.clip(self.slack - self.normal_slack, -0.1, 0.1)
         public = self.public * trend * lean                 # government leans against booms and slumps
+        if self.chain: self.chain.pay_invoices(self, can_lend)  # hook: firms
         # firms replace worn machines and move towards the capital they want; dearer loans mean less
         wear = p.wear / 12
         cost_now = firm_rate - p.inflation_trend + p.wear
         cost_ref = old + p.firm_margin - p.inflation_trend + p.wear
         wanted = p.capital_months * self.sales_slow * (cost_now / cost_ref) ** -p.invest_reaction
+        if self.chain: wanted = self.chain.wanted(self, wanted)  # hook: firms
         buy = np.maximum(wear * self.capital + (wanted - self.capital) / p.invest_months, 0) * level * (1 + p.markup)
         borrow = p.invest_loan_share * buy * can_lend[self.f_bank]
         own = np.minimum(buy * (1 - p.invest_loan_share), 0.5 * self.f_dep)
         invest = borrow + own
         self.f_loan += borrow; self.f_dep += borrow
         block = new_home.sum() + public + cost_b.sum() + invest.sum() + cost_l.sum()
-        orders = (order + block * self.weight) / self.price
+        others = block * self.weight
+        if self.chain: others = self.chain.other_orders(self, new_home.sum(), public, cost_b.sum() + cost_l.sum(), invest.sum())  # hook: firms
+        orders = (order + others) / self.price
         fill = np.minimum(1, self.stock / np.maximum(orders, 1e-9))
         units = orders * fill
+        if self.chain: fill, units, orders = self.chain.clear(self, orders)  # hook: firms
         self.stock -= units
-        got = (basket[:, None] * fill[self.shop]).sum(1)
+        got = (cart * fill[self.shop]).sum(1)
         served = self.weight @ fill                         # share of block orders delivered
-        self.pay_h(-(got + informal + new_home * served))
-        self.gov_cash -= public * served
-        self.equity -= cost_b * served; self.reserve -= cost_b * served
-        if p.fintech: self._pay_l(-cost_l * served); self.l_equity -= cost_l * served
-        self.pay_f(-invest * served)
-        self.capital += invest * served / (level * (1 + p.markup)) - wear * self.capital
+        s_home = s_public = s_bank = s_invest = served
+        if self.chain: s_home, s_public, s_bank, s_invest = self.chain.served(fill)  # hook: firms
+        self.pay_h(-(got + informal + new_home * s_home))
+        self.gov_cash -= public * s_public
+        self.equity -= cost_b * s_bank; self.reserve -= cost_b * s_bank
+        if p.fintech: self._pay_l(-cost_l * s_bank); self.l_equity -= cost_l * s_bank
+        self.pay_f(-invest * s_invest)
+        self.capital += invest * s_invest / (level * (1 + p.markup)) - wear * self.capital
         revenue = units * self.price
         vat = p.sales_tax * order * fill
-        self.pay_f(revenue - vat); self.gov_cash += vat.sum()
+        if self.chain: vat = self.chain.spread_tax(self, vat.sum(), units)  # hook: firms
+        on_credit = self.chain.deliver(self) if self.chain else 0  # hook: firms
+        self.pay_f(revenue - vat - on_credit); self.gov_cash += vat.sum()
         share = self.informal_weight * z_self
         earned = np.bincount(self.w_house, share / share.sum() * informal.sum(), H)
         self.pay_h(earned)
@@ -397,24 +417,29 @@ class World:
 
         # 6b. firms: interest, repayment, profit tax, dividends
         f_int = self.f_loan * firm_rate / 12
+        if self.chain: f_int = f_int * self.chain.alive  # hook: firms
         ok = self.f_dep >= f_int
         self.f_dep -= f_int * ok; self.equity += self.by_f(f_int * ok)
         self.f_miss = np.where(ok, 0, self.f_miss + 1)
         gone = self.f_miss >= p.miss_npa
+        if self.chain: gone[:] = False  # hook: firms: month_end closes firms instead
         loss = self.f_loan * p.lgd_firm * gone
         self.f_loan -= loss; self.equity -= self.by_f(loss); self.f_miss[gone] = 0
         profit = revenue - vat - bill - f_int
+        if self.chain: profit = profit - self.chain.cost  # hook: firms
         ptax = np.minimum(p.profit_tax * np.maximum(profit, 0), self.f_dep)
         self.pay_f(-ptax); self.gov_cash += ptax.sum()
         repay = np.minimum(self.f_loan / 48, 0.5 * self.f_dep)
         self.f_dep -= repay; self.f_loan -= repay
-        dividend = np.maximum(self.f_dep - 2 * bill, 0) * 0.3
+        dividend = np.maximum(self.f_dep - 2 * bill - (self.chain.debts() if self.chain else 0), 0) * 0.3  # hook: firms
         self.pay_f(-dividend)
         top_up = np.maximum(3 * bill - self.f_loan, 0) / 48 * can_lend[self.f_bank]
         self.f_loan += top_up; self.f_dep += top_up         # keeps working-capital debt in line
         change = u_price < p.reprice
         gap = np.clip(self.stock / np.maximum(p.stock_months * self.sales, 1), 0.5, 1.5) - 1
-        self.price[change] = (self.wage_index * (1 + p.markup) * (1 - p.price_reaction * gap))[change]
+        ask = self.chain.asking(self, gap) if self.chain else self.wage_index * (1 + p.markup + p.markup_shift) * (1 - p.price_reaction * gap)  # hook: firms
+        self.price[change] = ask[change]
+        if self.chain: self.chain.month_end(self, ok)  # hook: firms
         tight = np.clip(self.normal_slack - self.slack, -0.1, 0.1)
         self.wage_index *= 1 + (p.inflation_trend + p.wage_slope * tight) / 12
 
@@ -452,6 +477,7 @@ class World:
         self.income += (income - self.income) / 6
         self.income = np.maximum(self.income, 1.0)
         gdp = revenue.sum() + (informal.sum())
+        if self.chain: gdp -= self.chain.sold  # hook: firms
         self.gdp_smooth += (gdp - self.gdp_smooth) / 12
         err = self.audit()
         bad_h, bad_p = self.bad_loans()
@@ -460,15 +486,16 @@ class World:
         ratio = self.capital_ratio()
         row = dict(
             month=self.t, repo=repo, unemployment=unemployed, price=float(self.price @ self.weight),
-            gdp=gdp, output=made.sum() + informal.sum() / level, spending=(got + informal).sum() / level,
+            gdp=gdp, output=(self.chain.real() if self.chain else made.sum()) + informal.sum() / level, spending=(got + informal).sum() / level,
             household_debt=(self.home + self.pers + fin_debt).sum() / (12 * self.gdp_smooth),
             missed=missed.sum() / has.sum(), missed_households=int(missed.sum()), borrowers=int(has.sum()),
             bad_loans=(bad_h.sum() + bad_p.sum()) / (self.home + self.pers).sum(),
             emi_share=paid_emi.sum() / income.sum(), capital=(ratio * self.rwa()).sum() / self.rwa().sum(),
             weakest_bank=ratio.min(), failures=fails, gov_debt=(self.bond.sum() + self.rb_bond) / (12 * self.gdp_smooth),
             advances=self.advance.sum() / (12 * self.gdp_smooth), new_loans=(new_home + new_pers).sum() / level,
-            investment=(invest * served).sum() / level, firm_debt=self.f_loan.sum() / (12 * self.gdp_smooth),
-            firm_missed=float((self.f_miss > 0).mean()), public=public * served / gdp, confidence=self.confidence.mean(), audit_error=err)
+            investment=(invest * s_invest).sum() / level, firm_debt=self.f_loan.sum() / (12 * self.gdp_smooth),
+            firm_missed=float((self.f_miss > 0).mean()), public=public * s_public / gdp, confidence=self.confidence.mean(), audit_error=err)
+        if self.chain: row.update(self.chain.row(self))  # hook: firms
         if p.fintech:
             row.update(fin_loans=self.fin.sum() / (12 * self.gdp_smooth), fin_new=new_fin.sum() / level,
                        fin_bad=(self.fin * (self.fin_miss >= p.miss_npa)).sum() / max(self.fin.sum(), 1),
