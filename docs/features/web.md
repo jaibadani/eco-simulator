@@ -36,7 +36,7 @@ python -m eco.web_data --check      # only check the lever lists, takes a second
 | Credit study, guesses and world sizes | Files in `results/` from the first, simpler version of Eco. The page says so |
 | Household map for a mix | Estimate, from adding each lever's changes for that household |
 
-Every world comes from `full_world()` in `eco/full.py`, with fintech lenders switched on too. The real build is 10,632 model runs (443 scenarios in each of 24 worlds of 100,000 citizens, 36 months each). **It takes about 1 hour 50 minutes on 4 cores.** The files are 20 MB, but a visitor first downloads 1.9 MB (about 0.6 MB compressed), and each lever's monthly detail loads when it is first moved. `--words` puts new labels and explanations in without a new run.
+Every world comes from `full_world()` in `eco/full.py`, with fintech lenders switched on too. The real build is 10,632 model runs (443 scenarios in each of 24 worlds of 100,000 citizens, 36 months each). **It takes about 2 hours on 4 cores.** The files are 20 MB, but a visitor first downloads 1.9 MB (about 0.6 MB compressed), and each lever's monthly detail loads when it is first moved. `--words` puts new labels and explanations in without a new run.
 
 ## How good are the estimates?
 

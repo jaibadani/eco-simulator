@@ -39,7 +39,7 @@ function result(s) {
   const mean = add('mean').map((x, j) => E.kinds[j] === 'percent' ? Math.max(x, -100) : x);
   const chance = parts[0].r.mean.map((_, j) => Math.hypot(...parts.map(q => q.r.error[j])));
   const size = parts[0].r.mean.map((_, j) => parts.reduce((t, q) => t + Math.abs(q.r.mean[j]) + q.r.error[j], 0));
-  return { how: lead ? 'model' : 'estimate', lead: lead?.p, mean, error: chance.map((x, j) => lead ? x : x + (E.mixes.share[year][j] ?? .3) * size[j]), groups: add('groups'), parts, on, failures: parts.reduce((t, q) => t + q.r.failures, 0) };
+  return { how: lead ? 'model' : 'estimate', lead: lead?.p, mean, error: chance.map((x, j) => lead ? x : x + (E.mixes.share[year][j] ?? .3) * size[j]), groups: add('groups'), parts, on, failures: Math.max(0, parts.reduce((t, q) => t + q.r.failures - E.failures_calm, E.failures_calm)) };
 }
 const now = r => ({ mean: r.mean[year], error: r.error[year], groups: r.groups[year], failures: r.failures });   // for the chosen year
 
@@ -343,7 +343,7 @@ function readout() {
   const r = current, big = i => Math.abs(r.mean[i]) > r.error[i], about = r.how === 'estimate' ? 'about ' : '', m = r.mean[MISSED], u = r.mean[JOBS];
   $('kind').textContent = { none: 'Nothing changed', model: 'Model result', estimate: 'Estimate' }[r.how]; $('kind').dataset.how = r.how;
   const a = big(MISSED) ? `${about}${Math.abs(m).toFixed(0)}% ${m > 0 ? 'more' : 'fewer'} households miss an EMI` : 'the number of missed EMIs does not clearly change', b = big(JOBS) ? `unemployment is ${about}${Math.abs(u).toFixed(1)} points ${u > 0 ? 'higher' : 'lower'}` : 'unemployment does not clearly change', cap = t => t[0].toUpperCase() + t.slice(1);
-  $('headline').textContent = r.how === 'none' ? 'Both worlds are identical. Move a lever to pull them apart.' : `${cap(a)}, and ${b}.${r.failures ? ' Some banks fail.' : ''}`;
+  $('headline').textContent = r.how === 'none' ? 'Both worlds are identical. Move a lever to pull them apart.' : `${cap(a)}, and ${b}.${r.failures >= Math.max(5, 2 * E.failures_calm) ? ` More banks fail: ${r.failures}${r.how === 'estimate' ? ' or so' : ''} instead of ${E.failures_calm}, counted over all ${E.seeds} worlds.` : ''}`;
   $('sure').textContent = r.how === 'none' ? '' : r.how === 'model' ? `This exact scenario was run in ${E.seeds} pairs of worlds. Figures are averages over year ${year + 1}.` : 'This exact mix was not run. The page adds up what each lever does on its own, so treat it as a rough guide.';
   $('strip').innerHTML = MAIN.filter(i => METRICS[i].key !== 'household_debt').slice(0, 9).map(i => `<div><dt>${esc(METRICS[i].label)}</dt><dd class="${big(i) ? '' : 'faint'}">${change(r.mean[i], i)}</dd><dd class="small">${r.how === 'none' ? '' : big(i) ? `±${r.error[i].toFixed(digits(i))}` : 'no clear change'}</dd></div>`).join('');
 }
