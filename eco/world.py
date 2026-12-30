@@ -492,6 +492,7 @@ class World:
         pot = informal.sum() * self.x.keep + own_work.sum()  # hook: external, growth
         earned = np.bincount(self.w_house, share / share.sum() * pot, H)
         self.pay_h(earned)
+        self.spent = got + informal
         self._last_other = earned.copy()
         policy.gst_by_item(self, spend, plain, got)  # hook: policy
         if p.finance: finance.payment_costs(self, got + informal, revenue * (1 - self.chain.sold / max(revenue.sum(), 1)) if self.chain else revenue)       # hook: finance

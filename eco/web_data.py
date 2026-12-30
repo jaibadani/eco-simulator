@@ -18,6 +18,7 @@ import numpy as np
 from . import validation
 from .finance import crash_homes, crash_shares, hit_bank
 from .full import AGEING, FULL, MONTHS as CALM, full_params, full_world
+from .growth import trend_now
 from .params import Params
 from .world import ALL
 
@@ -121,9 +122,9 @@ def branch_with(base, change, how):
 def month(w, repo, channels=ALL):
     """One month, with the money moving between sectors read from the world before and after."""
     p, wage = w.p, w.wage_index
-    support = p.transfer * (1 + p.inflation_trend) ** (w.t / 12) * (w.income <= np.quantile(w.income, 0.2)).sum()
+    support = p.transfer * trend_now(w) * (w.income <= np.quantile(w.income, 0.2)).sum()
     row = dict(w.step(repo, channels))
-    level = w.price @ w.weight / (1 + p.markup)
+    level = w.price @ w.weight / (1 + p.markup) / w.tech     # rupees per real unit
     wages = w.skill[w.job >= 0].sum() * wage
     informal = w._last_other.sum()
     late = w.repo_path[max(len(w.repo_path) - 1 - p.rate_lag, 0)]
@@ -135,6 +136,8 @@ def month(w, repo, channels=ALL):
     # if the government feature is present it reports what was really collected and paid, as shares of the month's GDP
     for flow, key in (("flow_income_tax", "gov_income_tax"), ("flow_sales_tax", "gov_gst"), ("flow_support", "gov_welfare")):
         if key in row: row[flow] = row[key] * row["gdp"] / level
+    for flow, key in (("flow_build", "share_homes"), ("flow_state_build", "share_state"), ("flow_invest", "share_firms")):
+        row[flow] = row[key] * row["gdp"] / level
     return row
 
 

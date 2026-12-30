@@ -171,7 +171,7 @@ def calm_facts(base):
     basket = np.zeros(w.H)                                   # a year of spending: surveys ask about the whole year for big purchases
     for _ in range(24):
         r = w.step(); rows.append(r)
-        if w.p.people and len(rows) > 12: basket += w.spent / w.trend if w.p.growth else w.spent
+        if len(rows) > 12: basket += w.spent / w.trend if w.p.growth else w.spent
         level = r["price"] / (1 + w.p.markup)             # rupees per real unit
         trade = r.get("exports", 0) - r.get("imports", 0)
         flows.append((r["spending"] * level, r["public"] * r["gdp"],
@@ -189,7 +189,7 @@ def calm_facts(base):
     parts = lambda k: np.mean([r.get(k, np.nan) for r in rows])
     built = (w.p.home_build and parts("share_homes")) or 0.0
     out.update(wages=parts("share_wages"), gov_debt=parts("gov_debt"), firm_saving=parts("firm_saving"),
-               home_saving=out["saving"] + built, spending_gini=gini(basket / w.size, w.size) if w.p.people else np.nan)
+               home_saving=out["saving"] + built, spending_gini=gini(basket / w.size, w.size))
     each = w.income / w.size                                 # per person, as in the income surveys
     out.update(gini=gini(each, w.size), poorest_fifth=share(each, w.size, 0, .2), richest_fifth=share(each, w.size, .8, 1))
     return {k: 100 * v for k, v in out.items()}

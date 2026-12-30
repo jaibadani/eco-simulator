@@ -175,14 +175,14 @@
    "group": "Government spending and welfare",
    "unit": "Rs a month",
    "scale": 1,
-   "default": 1000.0,
+   "default": 4000.0,
    "values": [
     0.0,
-    1000.0,
     2000.0,
-    3000.0
+    4000.0,
+    6000.0
    ],
-   "explain": "Paid to each household in the poorest fifth, rising with inflation.",
+   "explain": "Paid each month to every household in the poorest 40%, rising with wages. It stands for India's food, farm, fuel and cash support together.",
    "source": "guess"
   },
   {

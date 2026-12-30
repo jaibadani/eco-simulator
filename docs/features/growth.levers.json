@@ -1,0 +1,94 @@
+{
+ "feature": "growth",
+ "levers": [
+  {
+   "param": "growth",
+   "label": "Growth in output per worker",
+   "group": "Firms",
+   "unit": "% a year",
+   "scale": 100,
+   "default": 0.055,
+   "values": [
+    0.02,
+    0.035,
+    0.055,
+    0.07
+   ],
+   "explain": "How much more each worker makes every year. Wages rise with it, so homes, machines and old debts shrink against incomes. Slower growth means firms need fewer new machines.",
+   "source": "Guess, from published GDP growth of 6.5% to 7.7% less about 1% more workers"
+  },
+  {
+   "param": "public_invest",
+   "label": "Roads, power and public buildings",
+   "group": "Government spending",
+   "unit": "% of GDP",
+   "scale": 100,
+   "default": 0.042,
+   "values": [
+    0.022,
+    0.032,
+    0.042,
+    0.052,
+    0.062
+   ],
+   "explain": "What the government orders from builders in a normal year. More orders create building jobs after some months, and building prices rise.",
+   "source": "https://static.pib.gov.in/WriteReadData/specificdocs/documents/2026/feb/doc2026227806401.pdf"
+  },
+  {
+   "param": "late_cure",
+   "label": "Late borrowers who resume each month",
+   "group": "Banks",
+   "unit": "%",
+   "scale": 100,
+   "default": 0.45,
+   "values": [
+    0.3,
+    0.45,
+    0.6
+   ],
+   "explain": "Some borrowers miss EMIs although they have money, because of a dispute, a failed payment or a move. Better reminders and collection bring more of them back sooner.",
+   "source": "Tuned to loans late 31 to 90 and 91 to 180 days, CRIF, March 2026"
+  }
+ ],
+ "outputs": [
+  {
+   "key": "share_consumption",
+   "label": "Household spending, share of GDP",
+   "scale": 100
+  },
+  {
+   "key": "share_investment",
+   "label": "Investment and new homes, share of GDP",
+   "scale": 100
+  },
+  {
+   "key": "share_wages",
+   "label": "Employees' pay, share of GDP",
+   "scale": 100
+  },
+  {
+   "key": "outside_savings",
+   "label": "Provident fund, insurance and small savings, share of GDP",
+   "scale": 100
+  }
+ ],
+ "links": [
+  {
+   "from": "Households",
+   "to": "Firms",
+   "label": "Homes and tools built",
+   "key": "flow_build"
+  },
+  {
+   "from": "Government",
+   "to": "Firms",
+   "label": "Roads and public buildings",
+   "key": "flow_state_build"
+  },
+  {
+   "from": "Households",
+   "to": "Government",
+   "label": "Provident fund, insurance, small savings"
+  }
+ ]
+}

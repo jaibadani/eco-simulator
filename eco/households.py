@@ -363,7 +363,6 @@ def record(w, row, income, spent, missed, has, informal, level):
     row["saving_rate"] = 1 - out.sum() / inc.sum()
     order = np.argsort(head)
     s, y = np.cumsum(size[order]) / size.sum(), np.cumsum((head * size)[order]) / (head * size).sum()
-    w.spent = spent
     row["gini"] = float(1 - ((y + np.r_[0, y[:-1]]) * np.diff(np.r_[0, s])).sum())
     past = getattr(w, "hh_classes", [])
     old = past[0] if past else c

@@ -88,7 +88,7 @@ def test_recording_does_not_disturb_the_world(calm):
 
 def test_money_flows_are_what_moved(calm):
     """Check the recorded flows against the government's and households' own accounts."""
-    w = calm.branch(); level = lambda: w.price @ w.weight / (1 + w.p.markup)
+    w = calm.branch(); level = lambda: w.price @ w.weight / (1 + w.p.markup) / w.tech
     wages, late = w.wage_index, w.repo_path[-w.p.rate_lag]
     r = web_data.month(w, None)
     assert r["flow_wages"] * level() == pytest.approx(w.skill[w.job >= 0].sum() * wages)
