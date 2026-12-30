@@ -42,7 +42,7 @@ class Target:
 def near(x): return round(x * 0.9, 4), round(x * 1.1, 4)
 
 
-# Ranges were set before looking at Eco's numbers: the spread between published figures where there are
+# Ranges come from the published figures, not from Eco's: the spread between them where there are
 # several, otherwise 10% either side of the one figure.
 TARGETS = [
     # --- the calm world ---
@@ -144,12 +144,14 @@ def calm_facts(base):
     for _ in range(24):
         r = w.step(); rows.append(r)
         level = r["price"] / (1 + w.p.markup)
-        flows.append((r["spending"] * level, r["public"] * r["gdp"], w.p.bank_cost / 12 * w.loans().sum(), r["gdp"]))
+        trade = r.get("exports", 0) - r.get("imports", 0)
+        flows.append((r["spending"] * level, r["public"] * r["gdp"],
+                      w.p.bank_cost / 12 * w.loans().sum() + trade * r["gdp"], r["gdp"]))
         late_h.append(w.home[(w.home_miss == 2) | (w.home_miss == 3)].sum() / w.home.sum())
         late_p.append(w.pers[(w.pers_miss == 2) | (w.pers_miss == 3)].sum() / w.pers.sum())
     for k in ("unemployment", "household_debt", "bad_loans", "capital"): out[k] = np.mean([r[k] for r in rows])
-    eat, gov, bank, gdp = np.sum(flows, 0)
-    out.update(consumption=eat / gdp, public=gov / gdp, investment=(gdp - eat - gov - bank) / gdp,
+    eat, gov, other, gdp = np.sum(flows, 0)          # other: bank running costs and net trade
+    out.update(consumption=eat / gdp, public=gov / gdp, investment=(gdp - eat - gov - other) / gdp,
                saving=(w.dep.sum() - (w.home + w.pers).sum() - start) / gdp,
                late_home=np.mean(late_h), late_personal=np.mean(late_p),
                bank_loans=w.loans().sum() / (gdp / 2), bank_deposits=w.deposits().sum() / (gdp / 2),
