@@ -97,7 +97,15 @@ def test_weak_bank_loses_deposits(base):
 def test_frozen_interbank_market_runs_down(base):
     w, rows = run(base, 24, interbank_freeze=1.0)
     assert rows[-1]["interbank"] < 0.01 * base.history[-1]["interbank"]
-    assert rows[-1]["advances"] > run(base, 24)[1][-1]["advances"]
+    def borrowed(freeze):                                           # one bank runs short of cash
+        w = base.branch(); w.p.interbank_freeze = freeze
+        b = int(np.argmax(w.ib_line.sum(0))); w.interbank[:] = 0
+        short = 0.02 * w.deposits()[b] + max(w.reserve[b] - w.p.crr * w.deposits()[b], 0)
+        w.reserve[b] -= short
+        rich = np.arange(w.B) != b; w.reserve[rich] += short        # the others have plenty
+        finance.funding(w, 0.055)
+        return w.interbank[:, b].sum()
+    assert borrowed(0.0) > borrowed(0.5) > borrowed(1.0) == 0
 
 
 def test_directions(base):

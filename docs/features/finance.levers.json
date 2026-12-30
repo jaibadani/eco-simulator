@@ -1,0 +1,586 @@
+{
+ "feature": "finance",
+ "levers": [
+  {
+   "param": "finance",
+   "label": "Homes, shares, UPI and bank rules",
+   "group": "Finance",
+   "unit": "",
+   "scale": 1,
+   "default": false,
+   "values": [
+    false,
+    true
+   ],
+   "explain": "Turns this whole feature on. Build the world with it on, because it cannot be switched on later.",
+   "source": "switch"
+  },
+  {
+   "param": "capital_min",
+   "label": "Minimum bank capital",
+   "group": "Bank rules",
+   "unit": "%",
+   "scale": 100,
+   "default": 0.09,
+   "values": [
+    0.07,
+    0.09,
+    0.11,
+    0.13
+   ],
+   "explain": "Capital banks must hold against their loans. A higher minimum makes banks lend less until they have saved enough profit.",
+   "source": "https://www.iibf.org.in/documents/BASEL-III.pdf",
+   "needs": {
+    "finance": true
+   }
+  },
+  {
+   "param": "ccyb",
+   "label": "Extra capital buffer in good times",
+   "group": "Bank rules",
+   "unit": "%",
+   "scale": 100,
+   "default": 0.0,
+   "values": [
+    0.0,
+    0.01,
+    0.025
+   ],
+   "explain": "An extra buffer the RBI can switch on. It works like a higher minimum. India has not switched it on.",
+   "source": "https://newsonair.gov.in/rbi-says-not-activating-countercyclical-capital-buffer/",
+   "needs": {
+    "finance": true
+   }
+  },
+  {
+   "param": "rw_home",
+   "label": "Risk weight on home loans",
+   "group": "Bank rules",
+   "unit": "%",
+   "scale": 100,
+   "default": 0.35,
+   "values": [
+    0.2,
+    0.35,
+    0.5,
+    0.75
+   ],
+   "explain": "How much capital a home loan uses up. A higher weight leaves banks room for fewer loans of every kind.",
+   "source": "https://www.bis.org/publ/cgfs69_in.pdf",
+   "needs": {
+    "finance": true
+   }
+  },
+  {
+   "param": "rw_personal",
+   "label": "Risk weight on personal loans",
+   "group": "Bank rules",
+   "unit": "%",
+   "scale": 100,
+   "default": 1.25,
+   "values": [
+    1.0,
+    1.25,
+    1.5,
+    2.0
+   ],
+   "explain": "How much capital a personal loan uses up. A higher weight leaves banks room for fewer loans of every kind.",
+   "source": "https://www.khaitanco.com/thought-leadership/relief-for-NBFCs-and-Microfinance-Institutions",
+   "needs": {
+    "finance": true
+   }
+  },
+  {
+   "param": "rw_firm",
+   "label": "Risk weight on business loans",
+   "group": "Bank rules",
+   "unit": "%",
+   "scale": 100,
+   "default": 1.0,
+   "values": [
+    0.8,
+    1.0,
+    1.2,
+    1.5
+   ],
+   "explain": "How much capital a business loan uses up.",
+   "source": "guess",
+   "needs": {
+    "finance": true
+   }
+  },
+  {
+   "param": "rw_fintech",
+   "label": "Risk weight on bank loans to fintech lenders",
+   "group": "Bank rules",
+   "unit": "%",
+   "scale": 100,
+   "default": 1.0,
+   "values": [
+    0.75,
+    1.0,
+    1.25,
+    1.5
+   ],
+   "explain": "How much capital banks need when they fund fintech lenders. Effects are small because these loans are a small part of banking.",
+   "source": "guess",
+   "needs": {
+    "finance": true,
+    "fintech": true
+   }
+  },
+  {
+   "param": "interbank_freeze",
+   "label": "Lending between banks dries up",
+   "group": "Bank safety",
+   "unit": "% of normal",
+   "scale": 100,
+   "default": 0.0,
+   "values": [
+    0.0,
+    0.5,
+    1.0
+   ],
+   "explain": "Banks that run short can borrow less from other banks and go to the RBI instead. Alone it changes very little.",
+   "source": "scenario",
+   "needs": {
+    "finance": true
+   }
+  },
+  {
+   "param": "last_resort",
+   "label": "Cash shortages the RBI covers",
+   "group": "Bank safety",
+   "unit": "%",
+   "scale": 100,
+   "default": 1.0,
+   "values": [
+    0.0,
+    0.5,
+    1.0
+   ],
+   "explain": "Below 100%, a bank that is short of cash has to sell bonds in a hurry, at a loss.",
+   "source": "scenario",
+   "needs": {
+    "finance": true
+   }
+  },
+  {
+   "param": "bailout",
+   "label": "Failed bank's losses paid by the state",
+   "group": "Bank safety",
+   "unit": "%",
+   "scale": 100,
+   "default": 1.0,
+   "values": [
+    0.0,
+    0.5,
+    1.0
+   ],
+   "explain": "Below 100%, depositors above the insurance limit lose money when a bank fails. It only matters when a bank fails.",
+   "source": "scenario",
+   "needs": {
+    "finance": true
+   }
+  },
+  {
+   "param": "insured_limit",
+   "label": "Deposit insurance limit",
+   "group": "Bank safety",
+   "unit": "Rs",
+   "scale": 1,
+   "default": 500000,
+   "values": [
+    100000.0,
+    500000.0,
+    1000000.0
+   ],
+   "explain": "Savings up to this limit are safe when a bank fails. It only matters when a bank is weak or fails.",
+   "source": "https://dicgc.org.in/sites/default/files/2026-05/safety-net-dicgc-newsletter-issue-5.pdf",
+   "needs": {
+    "finance": true
+   }
+  },
+  {
+   "param": "ltv_max",
+   "label": "Largest home loan",
+   "group": "Homes",
+   "unit": "% of home price",
+   "scale": 100,
+   "default": 0.8,
+   "values": [
+    0.6,
+    0.7,
+    0.8,
+    0.9
+   ],
+   "explain": "A lower limit means buyers need more savings first, so fewer homes are sold and prices fall.",
+   "source": "https://www.bis.org/publ/cgfs69_in.pdf",
+   "needs": {
+    "finance": true
+   }
+  },
+  {
+   "param": "stamp_duty",
+   "label": "Stamp duty on home purchases",
+   "group": "Homes",
+   "unit": "%",
+   "scale": 100,
+   "default": 0.06,
+   "values": [
+    0.0,
+    0.03,
+    0.06,
+    0.1
+   ],
+   "explain": "Tax buyers pay up front. A higher rate means more savings are needed and fewer homes are sold.",
+   "source": "guess",
+   "needs": {
+    "finance": true
+   }
+  },
+  {
+   "param": "foreclosure",
+   "label": "Defaulted homes the bank sells",
+   "group": "Homes",
+   "unit": "%",
+   "scale": 100,
+   "default": 0.3,
+   "values": [
+    0.0,
+    0.3,
+    0.6,
+    1.0
+   ],
+   "explain": "Banks sell the home at a discount to get their money back. Few homes are lost in normal times, so it matters little.",
+   "source": "guess",
+   "needs": {
+    "finance": true
+   }
+  },
+  {
+   "param": "foreign_flow",
+   "label": "Foreign buying of shares",
+   "group": "Shares",
+   "unit": "% of market a month",
+   "scale": 100,
+   "default": 0.0,
+   "values": [
+    -0.01,
+    -0.005,
+    0.0,
+    0.005,
+    0.01
+   ],
+   "explain": "Foreign buying lifts share prices, and selling cuts them. Owners then spend more or less.",
+   "source": "scenario",
+   "needs": {
+    "finance": true
+   }
+  },
+  {
+   "param": "equity_premium",
+   "label": "Extra return investors want from shares",
+   "group": "Shares",
+   "unit": "% a year",
+   "scale": 100,
+   "default": 0.05,
+   "values": [
+    0.04,
+    0.05,
+    0.07
+   ],
+   "explain": "When investors are more nervous they want a higher return, so shares get cheaper.",
+   "source": "guess",
+   "needs": {
+    "finance": true
+   }
+  },
+  {
+   "param": "stock_tax",
+   "label": "Tax on share trades",
+   "group": "Shares",
+   "unit": "%",
+   "scale": 100,
+   "default": 0.001,
+   "values": [
+    0.0,
+    0.001,
+    0.005,
+    0.01
+   ],
+   "explain": "A higher tax raises money from traders and cuts how often shares change hands.",
+   "source": "https://groww.in/blog/what-is-stt",
+   "needs": {
+    "finance": true
+   }
+  },
+  {
+   "param": "trend_chasers",
+   "label": "Investors who follow recent price moves",
+   "group": "Shares",
+   "unit": "",
+   "scale": 1,
+   "default": 0.5,
+   "values": [
+    0.0,
+    0.5,
+    0.8
+   ],
+   "explain": "More of them makes share prices swing more. It does not change the average.",
+   "source": "guess",
+   "needs": {
+    "finance": true
+   }
+  },
+  {
+   "param": "upi_mdr",
+   "label": "UPI fee paid by shops",
+   "group": "Payments",
+   "unit": "%",
+   "scale": 100,
+   "default": 0.0,
+   "values": [
+    0.0,
+    0.003,
+    0.01,
+    0.02
+   ],
+   "explain": "Shops pay it out of profit, so they invest less, and some stop taking UPI.",
+   "source": "https://yourstory.com/2026/11/upi-was-never-free-but-is-its-new-merchant-fee-fair",
+   "needs": {
+    "finance": true
+   }
+  },
+  {
+   "param": "upi_user_fee",
+   "label": "UPI fee paid by customers",
+   "group": "Payments",
+   "unit": "%",
+   "scale": 100,
+   "default": 0.0,
+   "values": [
+    0.0,
+    0.002,
+    0.005,
+    0.01
+   ],
+   "explain": "People leave UPI for cash when it costs money.",
+   "source": "https://www.businesstoday.in/india/story/upi-fee-backlash-3-in-4-users-say-they-will-stop-using-platform-if-transaction-charges-are-imposed-525210-2026-04-11",
+   "needs": {
+    "finance": true
+   }
+  },
+  {
+   "param": "upi_outage",
+   "label": "Time UPI is down",
+   "group": "Payments",
+   "unit": "% of the month",
+   "scale": 100,
+   "default": 0.0,
+   "values": [
+    0.0,
+    0.05,
+    0.2,
+    0.5
+   ],
+   "explain": "Some purchases are made in cash, some are put off and some are lost.",
+   "source": "scenario",
+   "needs": {
+    "finance": true
+   }
+  },
+  {
+   "param": "cash_cost",
+   "label": "Shops' cost of handling cash",
+   "group": "Payments",
+   "unit": "% of cash sales",
+   "scale": 100,
+   "default": 0.005,
+   "values": [
+    0.0,
+    0.005,
+    0.01
+   ],
+   "explain": "What shops spend on counting, moving and guarding cash.",
+   "source": "guess",
+   "needs": {
+    "finance": true
+   }
+  },
+  {
+   "param": "fintech_rate_cap",
+   "label": "Highest rate fintech lenders may charge",
+   "group": "Fintech lenders",
+   "unit": "% a year",
+   "scale": 100,
+   "default": 1.0,
+   "values": [
+    0.15,
+    0.18,
+    0.21,
+    1.0
+   ],
+   "explain": "A low cap means lenders turn down risky borrowers. 100% means no cap.",
+   "source": "scenario",
+   "needs": {
+    "finance": true,
+    "fintech": true
+   }
+  },
+  {
+   "param": "data_sharing",
+   "label": "Loan applicants who share bank data",
+   "group": "Fintech lenders",
+   "unit": "%",
+   "scale": 100,
+   "default": 0.0,
+   "values": [
+    0.0,
+    0.5,
+    1.0
+   ],
+   "explain": "Lenders use the trained credit model on people who share their data, and approve safer borrowers.",
+   "source": "scenario",
+   "needs": {
+    "finance": true,
+    "fintech": true
+   }
+  }
+ ],
+ "outputs": [
+  {
+   "key": "house_price",
+   "label": "Home price index",
+   "unit": "start = 1",
+   "scale": 1,
+   "good": "none"
+  },
+  {
+   "key": "home_sales",
+   "label": "Homes sold (value, today's prices held fixed)",
+   "unit": "Rs a month",
+   "scale": 1,
+   "good": "none"
+  },
+  {
+   "key": "homes_lost",
+   "label": "Homes taken by banks",
+   "unit": "a month",
+   "scale": 1,
+   "good": "down"
+  },
+  {
+   "key": "stock_index",
+   "label": "Share price index, after inflation",
+   "unit": "",
+   "scale": 1,
+   "good": "none"
+  },
+  {
+   "key": "market_cap",
+   "label": "Value of listed shares",
+   "unit": "% of GDP",
+   "scale": 100,
+   "good": "none"
+  },
+  {
+   "key": "interbank",
+   "label": "Loans between banks",
+   "unit": "% of GDP",
+   "scale": 100,
+   "good": "none"
+  },
+  {
+   "key": "loan_supply",
+   "label": "Loans banks are able to make",
+   "unit": "% of normal",
+   "scale": 100,
+   "good": "up"
+  },
+  {
+   "key": "home_debt",
+   "label": "Home loans",
+   "unit": "% of GDP",
+   "scale": 100,
+   "good": "none"
+  },
+  {
+   "key": "deposits_moved",
+   "label": "Deposits moved out of weak banks",
+   "unit": "% of GDP",
+   "scale": 100,
+   "good": "down"
+  },
+  {
+   "key": "depositor_loss",
+   "label": "Savings lost in bank failures",
+   "unit": "% of GDP",
+   "scale": 100,
+   "good": "down"
+  },
+  {
+   "key": "bank_failures_loss",
+   "label": "State cost of failed banks",
+   "unit": "% of GDP",
+   "scale": 100,
+   "good": "down"
+  },
+  {
+   "key": "upi_users",
+   "label": "Households using UPI",
+   "unit": "%",
+   "scale": 100,
+   "good": "up"
+  },
+  {
+   "key": "payment_fees",
+   "label": "Payment fees and cash costs",
+   "unit": "Rs a month",
+   "scale": 1,
+   "good": "down"
+  }
+ ],
+ "links": [
+  {
+   "from": "Banks",
+   "to": "Banks",
+   "label": "Lending to each other"
+  },
+  {
+   "from": "Reserve Bank",
+   "to": "Banks",
+   "label": "Emergency loans"
+  },
+  {
+   "from": "Banks",
+   "to": "Households",
+   "label": "Home loans, up to a share of the price"
+  },
+  {
+   "from": "Households",
+   "to": "Banks",
+   "label": "Homes sold after default"
+  },
+  {
+   "from": "Foreign investors",
+   "to": "Firms",
+   "label": "Buying and selling shares"
+  },
+  {
+   "from": "Firms",
+   "to": "Banks",
+   "label": "Payment fees"
+  },
+  {
+   "from": "Households",
+   "to": "Government",
+   "label": "Stamp duty, tax on share trades"
+  },
+  {
+   "from": "Government",
+   "to": "Banks",
+   "label": "Rescue of failed banks"
+  }
+ ]
+}
