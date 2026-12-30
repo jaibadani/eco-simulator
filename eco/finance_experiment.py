@@ -39,12 +39,13 @@ YEAR1 = ("missed_households", "unemployment", "output", "house_price", "stock_in
 SUMS = ("failures", "deposits_moved", "depositor_loss", "homes_lost")    # added up over both years
 
 
-def one(seed, citizens=100_000, months=24, levers=LEVERS, shocks=SHOCKS):
-    base = World(Params(citizens=citizens, seed=seed, finance=True, fintech=True)).calibrate(240)
+def one(seed, citizens=100_000, months=24, levers=LEVERS, shocks=SHOCKS, **switches):
+    base = World(Params(citizens=citizens, seed=seed, **(dict(finance=True, fintech=True) | switches))).calibrate(240)
     out = []
     def go(name, value, changes, event=None):
         w = base.branch()
-        for k, v in changes.items(): setattr(w.p, k, v)
+        for k, v in changes.items():
+            if k != "repo": setattr(w.p, k, v)             # p.repo is the normal rate; a change goes to step()
         if event: event(w)
         repo = changes.get("repo")
         rows = [w.step(repo) for _ in range(months)]

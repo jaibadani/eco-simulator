@@ -1,0 +1,944 @@
+{
+ "feature": "firms",
+ "switch": "sectors",
+ "levers": [
+  {
+   "param": "markup_shift",
+   "label": "Firms' extra markup",
+   "group": "Prices and competition",
+   "unit": "points",
+   "scale": 100,
+   "default": 0.0,
+   "values": [
+    -0.05,
+    -0.02,
+    0.0,
+    0.02,
+    0.05
+   ],
+   "explain": "Firms charge more over cost. Prices rise, pay buys less, and people lose jobs.",
+   "source": "Neutral default: no change"
+  },
+  {
+   "param": "productivity",
+   "label": "Output per worker",
+   "group": "Prices and competition",
+   "unit": "% of normal",
+   "scale": 100,
+   "default": 1.0,
+   "values": [
+    0.9,
+    0.95,
+    1.0,
+    1.05,
+    1.1
+   ],
+   "explain": "Workers make more in the same time. Prices fall, but firms need fewer people at first, so unemployment rises for a while.",
+   "source": "Neutral default: no change"
+  },
+  {
+   "param": "competition",
+   "label": "Price competition",
+   "group": "Prices and competition",
+   "unit": "%",
+   "scale": 100,
+   "default": 0.7,
+   "values": [
+    0.0,
+    0.4,
+    0.7,
+    1.0
+   ],
+   "explain": "How far rivals' costs, not a firm's own, decide what it can charge. High values squeeze inefficient firms.",
+   "source": "Guess"
+  },
+  {
+   "param": "price_sensitivity",
+   "label": "How strongly buyers prefer cheaper firms",
+   "group": "Prices and competition",
+   "unit": "strength",
+   "scale": 1,
+   "default": 5.0,
+   "values": [
+    1.0,
+    3.0,
+    5.0,
+    10.0
+   ],
+   "explain": "High values send customers to cheaper firms faster.",
+   "source": "Guess"
+  },
+  {
+   "param": "shortage_pricing",
+   "label": "Price rise in a shortage",
+   "group": "Prices and competition",
+   "unit": "% a month",
+   "scale": 100,
+   "default": 0.4,
+   "values": [
+    0.1,
+    0.2,
+    0.4,
+    0.8
+   ],
+   "explain": "How fast a firm raises its price while it cannot fill orders.",
+   "source": "Guess"
+  },
+  {
+   "param": "invoice_months",
+   "label": "Time taken to pay suppliers",
+   "group": "Supply chain",
+   "unit": "months",
+   "scale": 1,
+   "default": 1.5,
+   "values": [
+    1.0,
+    1.5,
+    2.0,
+    3.0
+   ],
+   "explain": "Longer waits mean firms owe each other more, so one failure costs its suppliers more.",
+   "source": "43 days on average, GGA debtor days benchmark, FY 2025-26"
+  },
+  {
+   "param": "input_months",
+   "label": "Stores of inputs",
+   "group": "Supply chain",
+   "unit": "months of use",
+   "scale": 1,
+   "default": 1.0,
+   "values": [
+    0.5,
+    1.0,
+    2.0
+   ],
+   "explain": "Bigger stores protect firms when a supplier fails. Building them takes extra orders first.",
+   "source": "Guess"
+  },
+  {
+   "param": "input_need",
+   "label": "Output lost when an input runs out",
+   "group": "Supply chain",
+   "unit": "%",
+   "scale": 100,
+   "default": 0.7,
+   "values": [
+    0.3,
+    0.5,
+    0.7,
+    1.0
+   ],
+   "explain": "At 100% a firm stops when any important input runs out.",
+   "source": "Guess"
+  },
+  {
+   "param": "restock_months",
+   "label": "Time taken to rebuild stocks",
+   "group": "Supply chain",
+   "unit": "months",
+   "scale": 1,
+   "default": 12.0,
+   "values": [
+    6.0,
+    12.0,
+    24.0
+   ],
+   "explain": "Faster rebuilding makes demand swing more along the chain.",
+   "source": "Guess"
+  },
+  {
+   "param": "spare_capacity",
+   "label": "Spare machine capacity",
+   "group": "Supply chain",
+   "unit": "%",
+   "scale": 100,
+   "default": 0.25,
+   "values": [
+    0.1,
+    0.25,
+    0.5
+   ],
+   "explain": "How much more firms could make with the machines they have.",
+   "source": "Guess"
+  },
+  {
+   "param": "credit_months",
+   "label": "Most a bank lends a firm",
+   "group": "Firms opening and closing",
+   "unit": "months of value added",
+   "scale": 1,
+   "default": 9.0,
+   "values": [
+    6.0,
+    9.0,
+    12.0,
+    15.0
+   ],
+   "explain": "Less credit makes more firms fail, and investment falls.",
+   "source": "Tuned towards India's published firm exit rate"
+  },
+  {
+   "param": "bankrupt_months",
+   "label": "Months of unpaid bills before a firm closes",
+   "group": "Firms opening and closing",
+   "unit": "months",
+   "scale": 1,
+   "default": 3,
+   "values": [
+    2,
+    3,
+    6
+   ],
+   "explain": "A longer limit keeps weak firms open.",
+   "source": "Guess"
+  },
+  {
+   "param": "entry_rate",
+   "label": "How easily new firms open",
+   "group": "Firms opening and closing",
+   "unit": "% chance a month",
+   "scale": 100,
+   "default": 0.08,
+   "values": [
+    0.0,
+    0.04,
+    0.08,
+    0.3
+   ],
+   "explain": "New owners reopen empty plants with their own savings.",
+   "source": "Guess"
+  },
+  {
+   "param": "entry_size",
+   "label": "Size of new firms",
+   "group": "Firms opening and closing",
+   "unit": "% of usual",
+   "scale": 100,
+   "default": 0.5,
+   "values": [
+    0.25,
+    0.5,
+    1.0
+   ],
+   "explain": "How big a new firm starts out.",
+   "source": "Guess"
+  },
+  {
+   "param": "productivity_spread",
+   "label": "Differences between firms",
+   "group": "Firms opening and closing",
+   "unit": "%",
+   "scale": 100,
+   "default": 0.1,
+   "values": [
+    0.05,
+    0.1,
+    0.2
+   ],
+   "explain": "A wider gap means more weak firms and more star firms.",
+   "source": "Guess"
+  },
+  {
+   "param": "basket_rigidity",
+   "label": "How fixed household baskets are",
+   "group": "Demand",
+   "unit": "%",
+   "scale": 100,
+   "default": 0.5,
+   "values": [
+    0.0,
+    0.5,
+    1.0
+   ],
+   "explain": "At 100% households buy the same amounts when a price rises. At 0 they keep spending the same rupees.",
+   "source": "Guess"
+  },
+  {
+   "param": "supply_farming",
+   "label": "Farm output",
+   "group": "Supply shocks",
+   "unit": "% of normal",
+   "scale": 100,
+   "default": 1.0,
+   "values": [
+    0.7,
+    0.8,
+    0.9,
+    1.0
+   ],
+   "explain": "Limits how much this sector can make. Its goods run short, their price rises, and buyers along the chain slow down.",
+   "source": "Neutral default: no change"
+  },
+  {
+   "param": "supply_goods",
+   "label": "Food and consumer goods output",
+   "group": "Supply shocks",
+   "unit": "% of normal",
+   "scale": 100,
+   "default": 1.0,
+   "values": [
+    0.7,
+    0.8,
+    0.9,
+    1.0
+   ],
+   "explain": "Limits how much this sector can make. Its goods run short, their price rises, and buyers along the chain slow down.",
+   "source": "Neutral default: no change"
+  },
+  {
+   "param": "supply_energy",
+   "label": "Energy output",
+   "group": "Supply shocks",
+   "unit": "% of normal",
+   "scale": 100,
+   "default": 1.0,
+   "values": [
+    0.7,
+    0.8,
+    0.9,
+    1.0
+   ],
+   "explain": "Limits how much this sector can make. Its goods run short, their price rises, and buyers along the chain slow down.",
+   "source": "Neutral default: no change"
+  },
+  {
+   "param": "supply_materials",
+   "label": "Materials and machinery output",
+   "group": "Supply shocks",
+   "unit": "% of normal",
+   "scale": 100,
+   "default": 1.0,
+   "values": [
+    0.7,
+    0.8,
+    0.9,
+    1.0
+   ],
+   "explain": "Limits how much this sector can make. Its goods run short, their price rises, and buyers along the chain slow down.",
+   "source": "Neutral default: no change"
+  },
+  {
+   "param": "supply_construction",
+   "label": "Construction output",
+   "group": "Supply shocks",
+   "unit": "% of normal",
+   "scale": 100,
+   "default": 1.0,
+   "values": [
+    0.7,
+    0.8,
+    0.9,
+    1.0
+   ],
+   "explain": "Limits how much this sector can make. Its goods run short, their price rises, and buyers along the chain slow down.",
+   "source": "Neutral default: no change"
+  },
+  {
+   "param": "supply_trade",
+   "label": "Transport, trade and hotel output",
+   "group": "Supply shocks",
+   "unit": "% of normal",
+   "scale": 100,
+   "default": 1.0,
+   "values": [
+    0.7,
+    0.8,
+    0.9,
+    1.0
+   ],
+   "explain": "Limits how much this sector can make. Its goods run short, their price rises, and buyers along the chain slow down.",
+   "source": "Neutral default: no change"
+  },
+  {
+   "param": "supply_business",
+   "label": "Business services output",
+   "group": "Supply shocks",
+   "unit": "% of normal",
+   "scale": 100,
+   "default": 1.0,
+   "values": [
+    0.7,
+    0.8,
+    0.9,
+    1.0
+   ],
+   "explain": "Limits how much this sector can make. Its goods run short, their price rises, and buyers along the chain slow down.",
+   "source": "Neutral default: no change"
+  },
+  {
+   "param": "supply_public",
+   "label": "Public services output",
+   "group": "Supply shocks",
+   "unit": "% of normal",
+   "scale": 100,
+   "default": 1.0,
+   "values": [
+    0.7,
+    0.8,
+    0.9,
+    1.0
+   ],
+   "explain": "Limits how much this sector can make. Its goods run short, their price rises, and buyers along the chain slow down.",
+   "source": "Neutral default: no change"
+  },
+  {
+   "param": "pricing_farming",
+   "label": "Farm prices",
+   "group": "Price shocks",
+   "unit": "% of normal",
+   "scale": 100,
+   "default": 1.0,
+   "values": [
+    0.8,
+    1.0,
+    1.2,
+    1.5
+   ],
+   "explain": "Firms in this sector charge this much against normal. Buyers pass the cost on, step by step. Owners keep the extra.",
+   "source": "Neutral default: no change"
+  },
+  {
+   "param": "pricing_goods",
+   "label": "Food and consumer goods prices",
+   "group": "Price shocks",
+   "unit": "% of normal",
+   "scale": 100,
+   "default": 1.0,
+   "values": [
+    0.8,
+    1.0,
+    1.2,
+    1.5
+   ],
+   "explain": "Firms in this sector charge this much against normal. Buyers pass the cost on, step by step. Owners keep the extra.",
+   "source": "Neutral default: no change"
+  },
+  {
+   "param": "pricing_energy",
+   "label": "Energy prices",
+   "group": "Price shocks",
+   "unit": "% of normal",
+   "scale": 100,
+   "default": 1.0,
+   "values": [
+    0.8,
+    1.0,
+    1.2,
+    1.5
+   ],
+   "explain": "Firms in this sector charge this much against normal. Buyers pass the cost on, step by step. Owners keep the extra.",
+   "source": "Neutral default: no change"
+  },
+  {
+   "param": "pricing_materials",
+   "label": "Materials and machinery prices",
+   "group": "Price shocks",
+   "unit": "% of normal",
+   "scale": 100,
+   "default": 1.0,
+   "values": [
+    0.8,
+    1.0,
+    1.2,
+    1.5
+   ],
+   "explain": "Firms in this sector charge this much against normal. Buyers pass the cost on, step by step. Owners keep the extra.",
+   "source": "Neutral default: no change"
+  },
+  {
+   "param": "pricing_construction",
+   "label": "Construction prices",
+   "group": "Price shocks",
+   "unit": "% of normal",
+   "scale": 100,
+   "default": 1.0,
+   "values": [
+    0.8,
+    1.0,
+    1.2,
+    1.5
+   ],
+   "explain": "Firms in this sector charge this much against normal. Buyers pass the cost on, step by step. Owners keep the extra.",
+   "source": "Neutral default: no change"
+  },
+  {
+   "param": "pricing_trade",
+   "label": "Transport, trade and hotel prices",
+   "group": "Price shocks",
+   "unit": "% of normal",
+   "scale": 100,
+   "default": 1.0,
+   "values": [
+    0.8,
+    1.0,
+    1.2,
+    1.5
+   ],
+   "explain": "Firms in this sector charge this much against normal. Buyers pass the cost on, step by step. Owners keep the extra.",
+   "source": "Neutral default: no change"
+  },
+  {
+   "param": "pricing_business",
+   "label": "Business services prices",
+   "group": "Price shocks",
+   "unit": "% of normal",
+   "scale": 100,
+   "default": 1.0,
+   "values": [
+    0.8,
+    1.0,
+    1.2,
+    1.5
+   ],
+   "explain": "Firms in this sector charge this much against normal. Buyers pass the cost on, step by step. Owners keep the extra.",
+   "source": "Neutral default: no change"
+  },
+  {
+   "param": "pricing_public",
+   "label": "Public services prices",
+   "group": "Price shocks",
+   "unit": "% of normal",
+   "scale": 100,
+   "default": 1.0,
+   "values": [
+    0.8,
+    1.0,
+    1.2,
+    1.5
+   ],
+   "explain": "Firms in this sector charge this much against normal. Buyers pass the cost on, step by step. Owners keep the extra.",
+   "source": "Neutral default: no change"
+  },
+  {
+   "param": "demand_farming",
+   "label": "Household demand: farm",
+   "group": "Demand",
+   "unit": "% of normal",
+   "scale": 100,
+   "default": 1.0,
+   "values": [
+    0.7,
+    0.85,
+    1.0,
+    1.2
+   ],
+   "explain": "Households move spending towards or away from this sector. Total spending stays the same.",
+   "source": "Neutral default: no change"
+  },
+  {
+   "param": "demand_goods",
+   "label": "Household demand: food and consumer goods",
+   "group": "Demand",
+   "unit": "% of normal",
+   "scale": 100,
+   "default": 1.0,
+   "values": [
+    0.7,
+    0.85,
+    1.0,
+    1.2
+   ],
+   "explain": "Households move spending towards or away from this sector. Total spending stays the same.",
+   "source": "Neutral default: no change"
+  },
+  {
+   "param": "demand_energy",
+   "label": "Household demand: energy",
+   "group": "Demand",
+   "unit": "% of normal",
+   "scale": 100,
+   "default": 1.0,
+   "values": [
+    0.7,
+    0.85,
+    1.0,
+    1.2
+   ],
+   "explain": "Households move spending towards or away from this sector. Total spending stays the same.",
+   "source": "Neutral default: no change"
+  },
+  {
+   "param": "demand_materials",
+   "label": "Household demand: materials and machinery",
+   "group": "Demand",
+   "unit": "% of normal",
+   "scale": 100,
+   "default": 1.0,
+   "values": [
+    0.7,
+    0.85,
+    1.0,
+    1.2
+   ],
+   "explain": "Households move spending towards or away from this sector. Total spending stays the same.",
+   "source": "Neutral default: no change"
+  },
+  {
+   "param": "demand_construction",
+   "label": "Household demand: construction",
+   "group": "Demand",
+   "unit": "% of normal",
+   "scale": 100,
+   "default": 1.0,
+   "values": [
+    0.7,
+    0.85,
+    1.0,
+    1.2
+   ],
+   "explain": "Households move spending towards or away from this sector. Total spending stays the same.",
+   "source": "Neutral default: no change"
+  },
+  {
+   "param": "demand_trade",
+   "label": "Household demand: transport, trade and hotel",
+   "group": "Demand",
+   "unit": "% of normal",
+   "scale": 100,
+   "default": 1.0,
+   "values": [
+    0.7,
+    0.85,
+    1.0,
+    1.2
+   ],
+   "explain": "Households move spending towards or away from this sector. Total spending stays the same.",
+   "source": "Neutral default: no change"
+  },
+  {
+   "param": "demand_business",
+   "label": "Household demand: business services",
+   "group": "Demand",
+   "unit": "% of normal",
+   "scale": 100,
+   "default": 1.0,
+   "values": [
+    0.7,
+    0.85,
+    1.0,
+    1.2
+   ],
+   "explain": "Households move spending towards or away from this sector. Total spending stays the same.",
+   "source": "Neutral default: no change"
+  },
+  {
+   "param": "demand_public",
+   "label": "Household demand: public services",
+   "group": "Demand",
+   "unit": "% of normal",
+   "scale": 100,
+   "default": 1.0,
+   "values": [
+    0.7,
+    0.85,
+    1.0,
+    1.2
+   ],
+   "explain": "Households move spending towards or away from this sector. Total spending stays the same.",
+   "source": "Neutral default: no change"
+  }
+ ],
+ "outputs": [
+  {
+   "key": "firms",
+   "label": "Firms open",
+   "unit": "firms",
+   "scale": 1,
+   "good": "up"
+  },
+  {
+   "key": "bankruptcies",
+   "label": "Firms that closed this month",
+   "unit": "firms",
+   "scale": 1,
+   "good": "down"
+  },
+  {
+   "key": "new_firms",
+   "label": "Firms that opened this month",
+   "unit": "firms",
+   "scale": 1,
+   "good": "up"
+  },
+  {
+   "key": "invoices",
+   "label": "Unpaid invoices between firms",
+   "unit": "% of yearly GDP",
+   "scale": 100,
+   "good": "none"
+  },
+  {
+   "key": "late_payers",
+   "label": "Firms paying suppliers late",
+   "unit": "% of firms",
+   "scale": 100,
+   "good": "down"
+  },
+  {
+   "key": "supplier_losses",
+   "label": "Invoices lost in bankruptcies",
+   "unit": "% of yearly GDP",
+   "scale": 100,
+   "good": "down"
+  },
+  {
+   "key": "shortage",
+   "label": "Household orders not filled",
+   "unit": "%",
+   "scale": 100,
+   "good": "down"
+  },
+  {
+   "key": "poor_prices",
+   "label": "Prices of a poor household's basics",
+   "unit": "index, start = 1",
+   "scale": 1,
+   "good": "down"
+  },
+  {
+   "key": "output_farming",
+   "label": "Farm output",
+   "unit": "value added at starting prices",
+   "scale": 1,
+   "good": "up"
+  },
+  {
+   "key": "price_farming",
+   "label": "Farm prices",
+   "unit": "index, start = 1",
+   "scale": 1,
+   "good": "down"
+  },
+  {
+   "key": "firm_jobs_farming",
+   "label": "Farm share of company jobs",
+   "unit": "%",
+   "scale": 100,
+   "good": "none"
+  },
+  {
+   "key": "output_goods",
+   "label": "Food and consumer goods output",
+   "unit": "value added at starting prices",
+   "scale": 1,
+   "good": "up"
+  },
+  {
+   "key": "price_goods",
+   "label": "Food and consumer goods prices",
+   "unit": "index, start = 1",
+   "scale": 1,
+   "good": "down"
+  },
+  {
+   "key": "firm_jobs_goods",
+   "label": "Food and consumer goods share of company jobs",
+   "unit": "%",
+   "scale": 100,
+   "good": "none"
+  },
+  {
+   "key": "output_energy",
+   "label": "Energy output",
+   "unit": "value added at starting prices",
+   "scale": 1,
+   "good": "up"
+  },
+  {
+   "key": "price_energy",
+   "label": "Energy prices",
+   "unit": "index, start = 1",
+   "scale": 1,
+   "good": "down"
+  },
+  {
+   "key": "firm_jobs_energy",
+   "label": "Energy share of company jobs",
+   "unit": "%",
+   "scale": 100,
+   "good": "none"
+  },
+  {
+   "key": "output_materials",
+   "label": "Materials and machinery output",
+   "unit": "value added at starting prices",
+   "scale": 1,
+   "good": "up"
+  },
+  {
+   "key": "price_materials",
+   "label": "Materials and machinery prices",
+   "unit": "index, start = 1",
+   "scale": 1,
+   "good": "down"
+  },
+  {
+   "key": "firm_jobs_materials",
+   "label": "Materials and machinery share of company jobs",
+   "unit": "%",
+   "scale": 100,
+   "good": "none"
+  },
+  {
+   "key": "output_construction",
+   "label": "Construction output",
+   "unit": "value added at starting prices",
+   "scale": 1,
+   "good": "up"
+  },
+  {
+   "key": "price_construction",
+   "label": "Construction prices",
+   "unit": "index, start = 1",
+   "scale": 1,
+   "good": "down"
+  },
+  {
+   "key": "firm_jobs_construction",
+   "label": "Construction share of company jobs",
+   "unit": "%",
+   "scale": 100,
+   "good": "none"
+  },
+  {
+   "key": "output_trade",
+   "label": "Transport, trade and hotel output",
+   "unit": "value added at starting prices",
+   "scale": 1,
+   "good": "up"
+  },
+  {
+   "key": "price_trade",
+   "label": "Transport, trade and hotel prices",
+   "unit": "index, start = 1",
+   "scale": 1,
+   "good": "down"
+  },
+  {
+   "key": "firm_jobs_trade",
+   "label": "Transport, trade and hotel share of company jobs",
+   "unit": "%",
+   "scale": 100,
+   "good": "none"
+  },
+  {
+   "key": "output_business",
+   "label": "Business services output",
+   "unit": "value added at starting prices",
+   "scale": 1,
+   "good": "up"
+  },
+  {
+   "key": "price_business",
+   "label": "Business services prices",
+   "unit": "index, start = 1",
+   "scale": 1,
+   "good": "down"
+  },
+  {
+   "key": "firm_jobs_business",
+   "label": "Business services share of company jobs",
+   "unit": "%",
+   "scale": 100,
+   "good": "none"
+  },
+  {
+   "key": "output_public",
+   "label": "Public services output",
+   "unit": "value added at starting prices",
+   "scale": 1,
+   "good": "up"
+  },
+  {
+   "key": "price_public",
+   "label": "Public services prices",
+   "unit": "index, start = 1",
+   "scale": 1,
+   "good": "down"
+  },
+  {
+   "key": "firm_jobs_public",
+   "label": "Public services share of company jobs",
+   "unit": "%",
+   "scale": 100,
+   "good": "none"
+  }
+ ],
+ "links": [
+  {
+   "from": "Farming",
+   "to": "Food and consumer goods",
+   "label": "Crops"
+  },
+  {
+   "from": "Energy and mining",
+   "to": "Materials and machinery",
+   "label": "Fuel and power"
+  },
+  {
+   "from": "Materials and machinery",
+   "to": "Construction",
+   "label": "Steel, cement and machines"
+  },
+  {
+   "from": "Energy and mining",
+   "to": "Trade, transport and hotels",
+   "label": "Fuel"
+  },
+  {
+   "from": "Trade, transport and hotels",
+   "to": "Food and consumer goods",
+   "label": "Transport and wholesale"
+  },
+  {
+   "from": "Business services",
+   "to": "Food and consumer goods",
+   "label": "Finance and services"
+  },
+  {
+   "from": "Farming",
+   "to": "Households",
+   "label": "Food"
+  },
+  {
+   "from": "Food and consumer goods",
+   "to": "Households",
+   "label": "Food, clothes and goods"
+  },
+  {
+   "from": "Trade, transport and hotels",
+   "to": "Households",
+   "label": "Shops and travel"
+  },
+  {
+   "from": "Business services",
+   "to": "Households",
+   "label": "Finance and housing services"
+  },
+  {
+   "from": "Public services",
+   "to": "Households",
+   "label": "Health and education"
+  },
+  {
+   "from": "Construction",
+   "to": "Households",
+   "label": "New homes"
+  },
+  {
+   "from": "Government",
+   "to": "Public services",
+   "label": "Public spending"
+  },
+  {
+   "from": "Firms",
+   "to": "Banks",
+   "label": "Loan payments"
+  },
+  {
+   "from": "Owners",
+   "to": "Firms",
+   "label": "Money to start firms"
+  }
+ ]
+}
