@@ -97,3 +97,48 @@ class Params:
     social_weight: float = 0.2     # GUESS: influence of neighbours on confidence
     caution: float = 0.5           # GUESS: extra savings wanted when confidence is lost
     shops: int = 3                 # GUESS: firms each household buys from
+
+    # --- feature/policy: government and reserve bank (eco/policy.py). Defaults change nothing. ---
+    # taxes. income_tax, sales_tax (GST) and profit_tax above are also levers
+    tax_slabs: bool = False        # use India's income tax slabs instead of the flat income_tax
+    tax_free_income: float = 1.2e6 # PUBLISHED: no tax up to 12 lakh a year, FY 2026-27 (only with tax_slabs)
+    top_tax: float = 0.30          # PUBLISHED: rate above 24 lakh a year, FY 2026-27 (only with tax_slabs)
+    tax_progressive: float = 0.0   # 0 = flat income_tax; 1 = the same total, taken only from pay above the middle worker's
+    dividend_tax: float = 0.0      # tax on dividends paid to owners
+    gst_pass_through: float = 0.7  # GUESS: part of a GST change that reaches prices
+    gst_essentials_cut: float = 0.0  # points of GST taken off basic needs
+    gst_luxury: float = 0.0        # extra GST on spending beyond five times basic needs
+    # spending and welfare. transfer and stabiliser above are also levers
+    extra_spending: float = 0.0    # day-to-day public spending added, share of GDP
+    public_works: float = 0.0      # roads, power and other building added, share of GDP
+    works_return: float = 0.15     # GUESS: extra yearly output per rupee of public works in place
+    works_wear: float = 0.04       # GUESS: public works worn out each year
+    transfer_reach: float = 0.2    # poorest share of households that gets `transfer`
+    basic_income: float = 0.0      # rupees a month to every person
+    jobless_pay: float = 0.0       # rupees a month to every worker without a job
+    public_jobs: float = 0.0       # public jobs on offer to people without work, share of all workers
+    public_job_pay: float = 7500.0 # GUESS: rupees a month for a public job
+    # debt and fiscal limits
+    bond_years: float = 0.0        # years over which government debt is repriced; 0 = at once
+    debt_premium: float = 0.0      # rise in the bond rate per 1.00 of extra debt to GDP
+    outside_debt: float = 0.0      # build-time switch: debt held outside banks at the start, share of GDP
+    outside_payout: float = 0.3    # GUESS: part of the interest on it paid in cash, the rest is added to savings
+    deficit_limit: float = 1.0     # highest yearly deficit, share of GDP; 1 = no limit
+    debt_limit: float = 10.0       # debt the government steers back to, share of GDP; 10 = no limit
+    fiscal_by_tax: bool = False    # meet a limit with a surcharge on pay instead of spending cuts
+    fiscal_speed: float = 1.0      # GUESS: share of a deficit gap closed each year
+    debt_speed: float = 0.05       # GUESS: share of excess debt the government aims to repay each year
+    # reserve bank. crr, sdf_gap and msf_gap above are also levers
+    repo_shift: float = 0.0        # added to the repo rate, whether it is fixed or set by the rule
+    rbi_rule: bool = False         # the RBI sets the repo rate itself when no rate is given
+    rbi_target: float = 0.04       # PUBLISHED: inflation target
+    rbi_inflation_weight: float = 1.5  # GUESS: textbook Taylor rule
+    rbi_jobs_weight: float = 0.5   # GUESS: cut in points per point of extra unemployment
+    rbi_smoothing: float = 0.8     # GUESS: weight on the previous rate at each meeting
+    rbi_meeting: int = 2           # PUBLISHED: months between rate decisions
+    rbi_floor: float = 0.02        # GUESS
+    rbi_ceiling: float = 0.12      # GUESS
+    slr: float = 0.18              # PUBLISHED: share of deposits banks must keep in government bonds
+    bond_buying: float = 0.0       # RBI bond purchases (+) or sales (-) a year, share of GDP
+    buying_effect: float = 0.05    # GUESS: fall in the bond rate per 1.00 of GDP bought
+    liquidity_scale: float = 0.01  # GUESS: spare cash, share of deposits, that moves the overnight rate most of the way
