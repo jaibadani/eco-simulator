@@ -1,7 +1,7 @@
 """The website must show what the model produced."""
 import csv, json, pathlib, re
 import numpy as np, pytest
-from eco import Params, World, web_data
+from eco import full_experiment, full_world, validation, web_data
 
 ROOT = pathlib.Path(__file__).parent.parent
 read = lambda path: json.loads(re.split(r"=", path.read_text(encoding="utf-8"), maxsplit=1)[1].rstrip().rstrip(";"))
@@ -23,16 +23,15 @@ def test_data_was_built_from_the_current_lever_lists():
     assert [s["name"] for s in spec["scenarios"]] == [s["name"] for s in DATA["scenarios"]]
 
 
-def test_effects_match_the_experiment():
-    """The rate-rise experiment is separate code. Both must give the same answer."""
-    d = rows("rate_rise.csv")
-    if len({r["seed"] for r in d}) != DATA["seeds"]: pytest.skip("a rough build, not the final one")
-    for to in (0.06, 0.075, 0.095):
-        got = []
-        for seed in {r["seed"] for r in d}:
-            pick = lambda x: [float(r["missed_households"]) for r in d if r["seed"] == seed and abs(float(r["repo_to"]) - x) < 1e-9 and 12 < int(r["month"]) <= 24]
-            got.append(sum(a / b - 1 for a, b in zip(pick(to), pick(0.055))) / 12 * 100)
-        assert find({"repo": to})[0]["mean"][1][0] == pytest.approx(sum(got) / len(got), abs=0.01)
+@pytest.mark.parametrize("name, change", [("Repo rate 9.5%", {"repo": 0.095}), ("Oil 50% dearer", {"oil_price": 0.5}), ("One bank fails", {"bank_loss": 1.5}),
+    ("Home prices fall 30%", {"home_crash": 0.3}), ("Share prices fall 40%", {"share_crash": 0.4}), ("Pension Rs 1,000 a month", {"pension": 1000.0})])
+def test_scenarios_match_the_experiment(calm, name, change):
+    """The table of big changes is separate code. Both must move the world in the same way."""
+    a = calm.branch(); rate = full_experiment.change(a, full_experiment.PLAN[name])
+    b, repo = web_data.branch_with(calm, change, {v["param"]: v["how"] for v in web_data.load(ROOT)["levers"]})
+    for _ in range(4):
+        x, y = a.step(rate), web_data.month(b, repo)
+        assert all(x[k] == y[k] for k in ("output", "price", "missed_households", "failures"))
 
 
 def test_every_setting_has_a_run_and_the_normal_one_does_not():
@@ -61,12 +60,14 @@ def test_estimates_for_mixes_are_honest():
     assert np.mean(inside) > 0.85
 
 
-def test_figures_in_the_why_section_match_the_results():
-    d = rows("by_channel.csv")
-    calm = {(r["seed"], r["month"]): float(r["missed_households"]) for r in d if r["route"] == "calm"}
-    for route in ("all", "credit", "firms", "emi", "money"):
-        x = [float(r["missed_households"]) / calm[r["seed"], r["month"]] - 1 for r in d if r["route"] == route and 12 < int(r["month"]) <= 24]
-        assert DATA["routes"][route] == pytest.approx(sum(x) / len(x) * 100, abs=0.01)
+def test_routes_of_a_rate_rise_end_at_the_same_total():
+    """The section on routes uses its own runs. With every route open they must equal the lever's run."""
+    assert DATA["routes"]["all"] == pytest.approx(find({"repo": DATA["route_rate"]})[0]["mean"][1][KEYS.index("missed_households")], abs=0.011)
+
+
+def test_checks_against_published_figures_are_all_shown():
+    assert [(c["label"], c["low"], c["high"]) for c in DATA["checks"]] == [(t.label, t.low, t.high) for t in validation.TARGETS]
+    assert all(np.isfinite(c["eco"]) for c in DATA["checks"])
 
 
 def test_credit_numbers_match():
@@ -75,7 +76,7 @@ def test_credit_numbers_match():
 
 @pytest.fixture(scope="module")
 def calm():
-    return World(Params(citizens=40_000, seed=1, **web_data.load(ROOT)["world"])).calibrate(240)
+    return full_world(citizens=30_000, seed=1, **web_data.load(ROOT)["world"])
 
 
 def test_recording_does_not_disturb_the_world(calm):

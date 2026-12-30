@@ -197,7 +197,7 @@ function chart() {
   const x = t => L + (w - L - R) * t / (M - 1), y = v => T + (h - T - B) * (hi - v) / (hi - lo), dec = Math.max(0, -Math.floor(Math.log10(step) + 1e-9)); let s = '';
   for (let k = lo; k <= hi + step / 2; k += step) s += `<line x1="${L}" x2="${w - R}" y1="${y(k)}" y2="${y(k)}" stroke="var(--line)" stroke-width="${Math.abs(k) < step / 2 ? 0 : 1}"/><text x="${L - 8}" y="${y(k) + 5}" text-anchor="end">${sign(k, dec)}${m.kind === 'percent' ? '%' : ''}</text>`;
   s += `<line x1="${L}" x2="${w - R}" y1="${y(0)}" y2="${y(0)}" stroke="var(--soft)" stroke-width="1.5"/>`;
-  [0, 11, 23, 35].filter(t => t < M).forEach(t => s += `<text x="${x(t)}" y="${h - 8}" text-anchor="${t ? t === M - 1 ? 'end' : 'middle' : 'start'}">Month ${t + 1}</text>`);
+  [0, 11, 23, 35].filter(t => t < M).forEach(t => s += `<text x="${x(t)}" y="${h - 8}" text-anchor="${t ? t === M - 1 ? 'end' : 'middle' : 'start'}">${t && w < 500 ? '' : 'Month '}${t + 1}</text>`);
   const now = rows[0], path = v => 'M' + v.map((q, t) => `${x(t)},${y(q)}`).join('L');
   s += `<path d="${path(now.v.map((q, t) => q + now.e[t]))}L${now.v.map((q, t) => `${x(t)},${y(q - now.e[t])}`).reverse().join('L')}Z" fill="var(--change)" opacity=".17"/>`;
   for (const l of rows.slice().reverse()) s += `<path d="${path(l.v)}" fill="none" stroke="var(${l.color})" stroke-width="${l === now ? 3 : 2}"${l.r.how === 'estimate' ? ' stroke-dasharray="7 4"' : ''}/>`;
@@ -222,13 +222,14 @@ function bars(el, rows, fmt, max, cls = '') {                      // rows: [lab
   el.innerHTML = rows.map(([l, v]) => { const w = Math.abs(v) / span * 100;
     return `<div class="row"><div>${esc(l)}</div><div class="track"><b class="${cls} ${v < 0 ? 'neg' : ''}" style="width:${w}%;margin-left:${v < 0 ? z - w : z}%"></b><span>${fmt(v)}</span></div></div>`; }).join('');
 }
+const soft = x => /^[A-Z][a-z]/.test(x) ? x[0].toLowerCase() + x.slice(1) : x;      // keeps EMI, GDP and GST in capitals
 const groups = () => { const g = current.groups; bars($('groups'), g.map((v, i) => [i === 0 ? 'Poorest tenth' : i === 9 ? 'Richest tenth' : 'Group ' + (i + 1), v]), v => sign(v), Math.max(...g, 1), 'c'); };
 function causes() {
-  const r = current, i = metric, name = METRICS[i].long.toLowerCase(), rows = r.parts.map(q => [`${q.v.label}: ${brief(q.v, q.i)}`, q.r.mean[i]]).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]));
+  const r = current, i = metric, name = soft(METRICS[i].long), rows = r.parts.map(q => [`${q.v.label}: ${brief(q.v, q.i)}`, q.r.mean[i]]).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]));
   $('causeText').textContent = !rows.length ? 'Move a lever to see what it does and why.' : rows.length === 1 ? `Change in ${name} in year ${year + 1}.` : `Change in ${name} in year ${year + 1} from each lever, run on its own.`;
   if (rows.length > 1) rows.push([r.how === 'model' ? 'All together, run by the model' : 'All together, estimate', r.mean[i]]);
   bars($('causes'), rows, v => change(v, i), Math.max(...rows.map(q => q[1]), 0));
-  $('explain').innerHTML = r.parts.map(q => `<h3>${esc(q.v.label)}: ${esc(show(q.v, calmAt(q.v)))} to ${esc(show(q.v, q.i))}</h3><p>${esc(q.v.explain)}</p><p class="small">Normal setting: ${esc(q.v.source)}.</p>`).join('');
+  $('explain').innerHTML = r.parts.map(q => `<h3>${esc(q.v.label)}: ${esc(show(q.v, calmAt(q.v)))} to ${esc(show(q.v, q.i))}</h3><p>${esc(q.v.explain)}</p><p class="small">Source of the normal setting: ${esc(q.v.source)}.</p>`).join('');
 }
 
 // ---------------------------------------------------------------- comparing
@@ -257,26 +258,29 @@ function read(text) {                                                 // links h
 function rank() {
   const i = metric, rows = E.levers.map(v => { const y = v.runs.map((r, k) => r ? [r.mean[year][i], k, Math.abs(r.mean[year][i]) > r.error[year][i]] : [0, k, false]).filter(q => q[2] || !q[0]), a = y.map(q => q[0]); return { v, lo: Math.min(0, ...a), hi: Math.max(0, ...a), y }; }).filter(r => r.hi - r.lo > 1e-6).sort((a, b) => (b.hi - b.lo) - (a.hi - a.lo));
   const top = rows.slice(0, 14), lo = Math.min(...top.map(r => r.lo), 0), hi = Math.max(...top.map(r => r.hi), 0), at = x => (x - lo) / (hi - lo || 1) * 64 + 18;
-  $('rankText').textContent = top.length ? `Change in ${METRICS[i].long.toLowerCase()} in year ${year + 1}, from the weakest to the strongest tested setting of each lever. The order depends on how far each lever was tested, and every effect here is a model run. Select a name to try its strongest setting.` : `No lever clearly moves ${METRICS[i].long.toLowerCase()}.`;
+  $('rankText').textContent = top.length ? `Change in ${soft(METRICS[i].long)} in year ${year + 1}, from the weakest to the strongest tested setting of each lever. The order depends on how far each lever was tested, and every effect here is a model run. Select a name to try its strongest setting.` : `No lever clearly moves ${soft(METRICS[i].long)}.`;
   $('rank').innerHTML = top.map((r, k) => { const best = r.y.reduce((a, b) => Math.abs(b[0]) > Math.abs(a[0]) ? b : a); return `<div class="row"><button type="button" class="link" data-p="${esc(r.v.param)}" data-i="${best[1]}">${esc(r.v.label)}</button><div class="rg"><i style="left:${at(0)}%"></i><b style="left:${at(r.lo)}%;width:${at(r.hi) - at(r.lo)}%"></b>${r.lo < 0 ? `<span style="right:${100 - at(r.lo) + 1}%">${sign(r.lo, digits(i))}</span>` : ''}${r.hi > 0 ? `<span style="left:${at(r.hi) + 1}%">${sign(r.hi, digits(i))}</span>` : ''}</div></div>`; }).join('');
   $('settings').innerHTML = `<caption class="small">${esc(METRICS[i].long)}, average change in year ${year + 1}, each setting run on its own</caption><thead><tr><th>Lever</th><th>Setting</th><th>Change</th><th>Chance error</th></tr></thead><tbody>${E.levers.flatMap(v => v.runs.map((r, k) => r ? `<tr><th>${esc(v.label)}</th><td>${esc(show(v, k))}${Object.keys(v.needs).length ? ' <small>with ' + Object.entries(fromSet(v.needs)).map(([p, j]) => esc(LEVER[p].label + ' ' + brief(LEVER[p], j))).join(', ') + '</small>' : ''}</td><td>${change(r.mean[year][i], i)}</td><td>±${r.error[year][i].toFixed(digits(i))}</td></tr>` : '')).join('')}</tbody>`;
 }
 $('rank').addEventListener('click', e => { if (e.target.dataset.p) { const v = LEVER[e.target.dataset.p]; state = {}; move(v, +e.target.dataset.i); update(); $('controls').querySelector(`[data-p="${CSS.escape(v.param)}"]`).closest('details').open = true; scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); } });
 
 // ---------------------------------------------------------------- fixed sections
-bars($('routes'), [['Smaller new loans', E.routes.credit], ['Firms invest less', E.routes.firms], ['Higher EMIs on old loans', E.routes.emi], ['Savers earn more', E.routes.money], ['All together', E.routes.all]], v => sign(v) + '%', Math.max(...Object.values(E.routes)));
-$('whyText').textContent = `Repo rate at ${(E.route_rate * 100).toFixed(1)}%, with only one route switched on at a time. Change in households missing an EMI.`;
+bars($('routes'), [['Smaller new loans', E.routes.credit], ['Firms invest less', E.routes.firms], ['Higher EMIs on old loans', E.routes.emi], ['Savers earn more', E.routes.money], ['Home and share prices, and the rest', E.routes.other], ['All together', E.routes.all]], v => sign(v) + '%', Math.max(...Object.values(E.routes)));
+$('whyText').textContent = `Repo rate at ${(E.route_rate * 100).toFixed(1)}%, with the main routes opened one at a time. Change in households missing an EMI in year 2.`;
 function credit() {
   const c = E.credit.curve[$('approve').value - 1], n = c.approved * 1000, s = Math.round(n * c.score), m = Math.round(n * c.model);
   $('approveOut').textContent = Math.round(n); bars($('credits'), [['Credit score only', s], ['Trained model', m]], v => v + ' default', 90);
   $('creditText').textContent = c.approved === 1 ? 'Approve everyone and there is nothing to choose, so both let in the same people.' : `The model approves as many people and lets in ${s - m} fewer who default.`;
 }
 $('approve').addEventListener('input', credit);
-const calm = k => METRICS.find(m => m.key === k)?.calm, pc = (x, d = 1) => (x * 100).toFixed(d) + '%', near = (x, y, t = .15) => Math.abs(x / y - 1) <= t ? 'Close' : x / y < 1 ? `Lower, ${Math.round(x / y * 100)}% of it` : `Higher, ${(x / y).toFixed(1)} times`;
-const kindOf = (x, y, name) => { const q = x / y; return q <= 0 ? 'Wrong direction' : q >= .75 && q <= 1.33 ? 'Close' : q < 1 ? `Too weak, ${Math.round(q * 100)}% of it` : `Too strong, ${q.toFixed(1)} times`; };
-$('checks').innerHTML = [['Growth after a brief one-point rate rise', `${Math.abs(E.growth).toFixed(2)} points ${E.growth < 0 ? 'lower' : 'higher'}`, '0.40 points lower', kindOf(E.growth, -.4)], ['Inflation after the same rise', `${Math.abs(E.inflation).toFixed(2)} points ${E.inflation < 0 ? 'lower' : 'higher'}`, '0.25 points lower', kindOf(E.inflation, -.25)],
-  ['Unemployment in the calm world', pc(calm('unemployment')), '4.7%', near(calm('unemployment'), .047)], ['Household debt, share of GDP', pc(calm('household_debt')), '45.5%', near(calm('household_debt'), .455)],
-  ['Banks that failed with nothing changed', String(E.failures_calm), '0', E.failures_calm ? 'Fail' : 'Pass'], ['Every rupee accounted for each month', 'Yes', 'Yes', 'Pass, checked in every run']].map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('');
+{ // checks against published figures: rows come from eco/validation.py, run on this same world
+  const unit = u => u === '%' ? '%' : u ? ' ' + u : '', num = (x, u, d) => x.toFixed(d) + unit(u), kinds = { TEST: 'Test', TUNED: 'Tuned to fit', INPUT: 'Typed in' }, web = x => /^https:/.test(x) ? x : null;
+  const row = c => { const d = /quarter of/i.test(c.label) ? 0 : Math.abs(c.high) < 3 ? 2 : 1, name = web(c.source) ? `<a href="${esc(c.source)}">${esc(c.label)}</a>` : esc(c.label);
+    return `<tr><td>${name}</td><td>${num(c.eco, c.unit, d)}${c.margin >= .5 / 10 ** d ? ` <small>±${c.margin.toFixed(d)}</small>` : ''}</td><td>${c.low.toFixed(d)} to ${num(c.high, c.unit, d)}</td><td>${c.verdict[0].toUpperCase() + c.verdict.slice(1)}</td><td>${kinds[c.kind]}</td></tr>`; };
+  const order = ['TEST', 'TUNED', 'INPUT'], tests = E.checks.filter(c => c.kind === 'TEST'), good = tests.filter(c => c.verdict === 'in range').length;
+  $('checks').innerHTML = order.flatMap(k => E.checks.filter(c => c.kind === k)).map(row).join('') + [['Banks that failed with nothing changed', String(E.failures_calm), '0', E.failures_calm ? 'Not met' : 'Met', 'Test'], ['Every rupee accounted for, every month', 'Yes', 'Yes', 'Met', 'Test']].map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('');
+  $('checkText').textContent = `${good} of ${tests.length} real tests against published figures for India come out in range. "Tuned to fit" means a setting was adjusted until the figure matched, and "Typed in" means it was given to the model, so neither is evidence.`;
+}
 { // estimate against model
   const t = E.mixes.tests, g = t.map(x => x.guess[1][MISSED]), m = t.map(x => x.model[1][MISSED]), right = t.filter(x => Math.sign(x.guess[1][MISSED]) === Math.sign(x.model[1][MISSED])).length;
   $('mixCount').textContent = t.length; $('mixText').textContent = `I ran ${t.length} random mixes of two or more levers and compared each with the page's estimate for year 2. The direction of missed EMIs was right in ${right} of ${t.length}, and the typical gap was ${E.mixes.typical[1][MISSED].toFixed(1)} percentage points of the change. Extreme mixes are worse, so the range shown beside an estimate grows with the size of the effects.`;
@@ -287,11 +291,11 @@ $('checks').innerHTML = [['Growth after a brief one-point rate rise', `${Math.ab
 }
 const NAMES = { invest_reaction: 'How strongly firms react to loan cost', borrower_buffer: 'Savings borrowers keep', stabiliser: 'How hard government fights slumps', invest_months: 'How slowly firms change plans', profit_tax: 'Profit tax', capital_months: 'Machines firms need' };
 { const g = E.guesses.map(x => ({ n: NAMES[x.parameter], a: Math.min(+x['missed at low'], +x['missed at high']), b: Math.max(+x['missed at low'], +x['missed at high']) })), up = g.every(x => x.a > 0), top = Math.max(...g.map(x => x.b)) * 1.25;
-  $('guessText').textContent = `Many settings are my guesses. I moved ${g.length} of them one at a time and repeated a rate rise to 9.5%. ${up ? 'More households fell behind every time' : 'The direction was not always the same'}, but the size changed a lot. Each bar shows the range.`;
+  $('guessText').textContent = `Many settings are my guesses. I moved ${g.length} of them one at a time in the first, simpler version of Eco, and repeated a rate rise to 9.5%. ${up ? 'More households fell behind every time' : 'The direction was not always the same'}, but the size changed a lot. Each bar shows the range.`;
   $('guesses').innerHTML = g.filter(x => x.n).slice(0, 6).map(x => `<div class="row"><div>${x.n}</div><div class="rg"><b style="left:${x.a / top * 100}%;width:${(x.b - x.a) / top * 100}%"></b><span style="right:${100 - x.a / top * 100 + 1.5}%">${sign(x.a, 0)}%</span><span style="left:${x.b / top * 100 + 1.5}%">${sign(x.b, 0)}%</span></div></div>`).join(''); }
 const size = n => n >= 1e6 ? n / 1e6 + ' million' : n.toLocaleString('en-IN');
 $('sizes').innerHTML = E.sizes.map(s => `<div><strong>${sign(+s.missed)}%</strong>households behind with ${size(+s.citizens)} citizens. ${s.runs > 1 ? `Average of ${s.runs} pairs of worlds` : 'One pair of worlds'}.</div>`).join('');
-$('who').innerHTML = [['Citizens and households', 'Work, earn, borrow, shop and save. Households share one budget.'], ['Firms', 'Hire, set prices, invest and borrow.'], [`${members.length} banks`, 'Take deposits, lend to households and firms, and lend to each other.'], ['Fintech lenders and a credit bureau', 'Small unsecured loans and a score for each household. Used in the credit section only.'], ['Government', 'Taxes, spends, borrows and rescues failed banks.'], ['Reserve bank', 'Sets the repo rate and the rules banks follow.'], ...(E.nodes.some(n => n.id === 'Rest of the world') ? [['Rest of the world', 'Buys our exports, sells us oil and goods, and lends and invests here.']] : [])].map(r => `<div><dt>${r[0]}</dt><dd>${r[1]}</dd></div>`).join('');
+$('who').innerHTML = [['Citizens and households', 'Work, earn, borrow, shop and save. Households share one budget.'], ['Firms', 'Hire, set prices, invest and borrow.'], [`${members.length} banks`, 'Take deposits, lend to households and firms, and lend to each other.'], ['Fintech lenders and a credit bureau', 'Small unsecured loans and a score for each household. Banks lend to them.'], ['Government', 'Taxes, spends, borrows and rescues failed banks.'], ['Reserve bank', 'Sets the repo rate and the rules banks follow.'], ...(E.nodes.some(n => n.id === 'Rest of the world') ? [['Rest of the world', 'Buys our exports, sells us oil and goods, and lends and invests here.']] : [])].map(r => `<div><dt>${r[0]}</dt><dd>${r[1]}</dd></div>`).join('');
 $('basis').textContent = `Average of ${E.seeds} pairs of worlds with ${E.citizens.toLocaleString('en-IN')} citizens each. The shaded band shows how sure the average is. It does not include doubt about the model itself.`;
 
 // ---------------------------------------------------------------- controls

@@ -7,22 +7,28 @@ See docs/features/web.md for the format.
 Every setting of every lever is run on its own, every ready-made scenario is run whole, and random
 mixes are run to measure how far off the page is when it adds separate effects together.
     --seeds 4     a quick rough build, for checking levers
+    --keep DIR    save finished worlds, so a stopped build can carry on
     --check       only read the lever files and report mistakes
 """
-import argparse, base64, csv, glob, json, os, time
+import argparse, base64, csv, glob, hashlib, json, os, pickle, time
 from concurrent.futures import ProcessPoolExecutor
 from dataclasses import fields
 import numpy as np
-from . import benchmark
+from . import validation
+from .finance import crash_homes, crash_shares, hit_bank
+from .full import AGEING, FULL, MONTHS as CALM, full_params, full_world
 from .params import Params
-from .world import World
+from .world import ALL
 
 MONTHS, SEEDS, SAMPLE, MIXES = 36, 24, 900, 40
+SWITCHES = ("people", "open_economy", "sectors", "finance", "fintech")      # always on here, so not levers
+SHOCKS = {"home_crash": crash_homes, "share_crash": crash_shares, "bank_loss": hit_bank}   # happen once, at the start
+ROUTE_RATE = 0.095
 
 
 # ------------------------------------------------------------------ the list of levers
 def five(low, default, high):
-    return sorted({low, (low + default) / 2, default, (default + high) / 2, high})
+    return sorted({low, round((low + default) / 2, 9), default, round((default + high) / 2, 9), high})
 
 
 def join(old, new):
@@ -43,7 +49,7 @@ def load(root="."):
             spec["world"].update({**one.get("world", {}), **(switch if isinstance(switch, dict) else {switch: True})})
             for k in ("links", "nodes", "scenarios"): spec[k] += one.get(k, [])
         for v in one["levers"]:
-            if v["param"] in same: continue
+            if v["param"] in same or v["param"] in SWITCHES: continue
             v = dict(v, group=rename(v["group"]))
             if "values" not in v: v["values"] = five(v["low"], v["default"], v["high"])
             levers[v["param"]] = join(levers[v["param"]], v) if v["param"] in levers else v
@@ -51,8 +57,10 @@ def load(root="."):
             metrics[m["key"]] = {**metrics.get(m["key"], {}), **m}
     spec["levers"], spec["metrics"] = list(levers.values()), list(metrics.values())
     names, errors = {f.name for f in fields(Params)}, []
-    spec["world"].update({k: x for k, x in spec["world_if_available"].items() if k in names})
+    spec["world"].update({k: True for k in SWITCHES})
     for v in spec["levers"]:
+        if v["param"] in FULL:                               # the final calibration chose another normal value
+            v["default"] = FULL[v["param"]]; v["values"] = sorted({*v["values"], v["default"]})
         for k, x in {"how": "param", "scale": 1, "unit": "", "source": "Guess", "needs": {}, **over.get(v["param"], {})}.items():
             if k in over.get(v["param"], {}): v[k] = x
             else: v.setdefault(k, x)
@@ -65,9 +73,10 @@ def load(root="."):
         if v["default"] not in v["values"]: errors.append(f"{v['param']}: the default is not among its values")
         if len(v["values"]) < 2: errors.append(f"{v['param']}: give at least two values")
     if not set(spec["world"]) <= names: raise SystemExit(f"No such parameters in eco/params.py: {sorted(set(spec['world']) - names)}")
-    defaults = Params(**spec["world"])
+    defaults = full_params(**spec["world"])
     for v in spec["levers"]:
         if v["how"] == "param" and v["param"] not in names: errors.append(f"{v['param']}: no such parameter in eco/params.py")
+        elif v["how"] == "shock" and v["param"] not in SHOCKS: errors.append(f"{v['param']}: no such shock in eco/web_data.py")
         elif v["how"] in ("param", "repo") and getattr(defaults, v["param"]) != v["default"]:
             errors.append(f"{v['param']}: default {v['default']} differs from the model's {getattr(defaults, v['param'])}")
     for m in spec["metrics"]:
@@ -100,16 +109,17 @@ def branch_with(base, change, how):
     w, repo = base.branch(), None
     for k, x in change.items():
         if how[k] == "repo": repo = x
+        elif how[k] == "shock": SHOCKS[k](w, x)
         elif how[k] == "multiply": setattr(w, k, getattr(w, k) * x)
         else: setattr(w.p, k, type(getattr(w.p, k))(x) if isinstance(getattr(w.p, k), (bool, int)) else x)
     return w, repo
 
 
-def month(w, repo):
+def month(w, repo, channels=ALL):
     """One month, with the money moving between sectors read from the world before and after."""
     p, wage = w.p, w.wage_index
     support = p.transfer * (1 + p.inflation_trend) ** (w.t / 12) * (w.income <= np.quantile(w.income, 0.2)).sum()
-    row = dict(w.step(repo))
+    row = dict(w.step(repo, channels))
     level = w.price @ w.weight / (1 + p.markup)
     wages = w.skill[w.job >= 0].sum() * wage
     informal = w._last_other.sum()
@@ -128,20 +138,26 @@ def month(w, repo):
 def one_world(job):
     """Run every plan in one seed's world."""
     seed, world, how, cols, plans = job
-    base = World(Params(seed=seed, **world)).calibrate(240)
+    base = full_world(seed=seed, **world)
     out, groups, fails = np.zeros((len(plans), MONTHS, len(cols))), np.zeros((len(plans), MONTHS // 12, 10)), np.zeros(len(plans), int)
     for i, change in enumerate(plans):
         w, repo = branch_with(base, change, how)
         for m in range(MONTHS):
             row = month(w, repo); out[i, m] = [row[k] for k, _ in cols]; fails[i] += row["failures"]
             groups[i, m // 12] += [row[f"missed_g{g}"] / row[f"borrowers_g{g}"] * 1000 / 12 for g in range(1, 11)]
-    return out, groups, fails
+    routes = {}                                             # the same rate rise, let through one route at a time
+    for name in ("other", *ALL, "all", "calm"):
+        w = base.branch(); use = {"other": (), "all": ALL, "calm": ALL}.get(name, (name,))
+        routes[name] = np.array([w.step(None if name == "calm" else ROUTE_RATE, use)["missed_households"] for _ in range(24)][12:])
+    routes = {k: float(np.mean(x / routes["calm"] - 1) * 100) for k, x in routes.items()}
+    routes.update({k: routes[k] - routes["other"] for k in ALL})      # what each route adds to those that cannot be closed
+    return out, groups, fails, routes
 
 
 def households(job):
     """The same 900 borrowers under every plan: bit 1 is behind on an EMI, bit 2 is someone out of work."""
     world, how, plans, seed = job
-    base = World(Params(seed=seed, **world)).calibrate(240)
+    base = full_world(seed=seed, **world)
     who = np.sort(np.random.default_rng(1).choice(np.flatnonzero(base.home + base.pers > 0), SAMPLE, replace=False))
     packed = []
     for change in plans:
@@ -174,7 +190,20 @@ def mixes(spec, n=MIXES):
 
 
 # ------------------------------------------------------------------ building the files
-def build(spec, seeds, workers=None):
+def kept(job):
+    """one_world, but a finished world is saved in `folder`, so a stopped build carries on where it was."""
+    folder, *job = job
+    if not folder: return one_world(job)
+    code = b"".join(open(f, "rb").read() for f in sorted(glob.glob(os.path.join(os.path.dirname(__file__), "*.py"))))
+    path = os.path.join(folder, hashlib.sha256(code + repr(job).encode()).hexdigest()[:20] + ".pickle")
+    if not os.path.exists(path):
+        os.makedirs(folder, exist_ok=True); out = one_world(job)
+        with open(path + ".part", "wb") as f: pickle.dump(out, f)
+        os.replace(path + ".part", path)
+    with open(path, "rb") as f: return pickle.load(f)
+
+
+def build(spec, seeds, workers=None, keep=None):
     """Returns the main file's contents and, for each lever and the scenarios, the monthly detail."""
     cols = columns(spec); keys, kinds = [k for k, _ in cols], np.array([k for _, k in cols], dtype="U8")
     how = {v["param"]: v["how"] for v in spec["levers"]}
@@ -191,11 +220,12 @@ def build(spec, seeds, workers=None):
     with ProcessPoolExecutor(workers or os.cpu_count()) as pool:
         house = pool.submit(households, (spec["world"], how, plans[:drawn], 100))
         got, began = [], time.time()
-        for g in pool.map(one_world, [(s, spec["world"], how, cols, plans) for s in range(seeds)]):
+        for g in pool.map(kept, [(keep, s, spec["world"], how, cols, plans) for s in range(seeds)]):
             got.append(g); print(f"  {len(got)} of {seeds} worlds done, {(time.time() - began) / 60:.0f} minutes, {len(plans)} scenarios each", flush=True)
         info, packed = house.result()
     level, groups = np.array([g[0] for g in got]), np.array([g[1] for g in got]); fails = sum(g[2] for g in got)
     base = level[:, calm_run]
+    routes = {k: round(float(np.mean([g[3][k] for g in got])), 2) for k in (*ALL, "other", "all")}
     kinds[(kinds == "percent") & (np.abs(base).min((0, 1)) == 0)] = "units"    # often zero, so a percent change means nothing
     n, root = len(spec["metrics"]), 1.96 / seeds ** 0.5
     def pack(run, against=calm_run):
@@ -223,9 +253,9 @@ def build(spec, seeds, workers=None):
         tests.append(dict(set=c, guess=guess.round(3).tolist(), model=model.tolist())); share.append(np.abs(guess - model) / np.maximum(size, 1e-9))
     gap = np.abs(np.array([t["guess"] for t in tests]) - np.array([t["model"] for t in tests]))
     links = [dict(l, at=keys.index(l["key"]), calm=round(float(base[:, 12:24, keys.index(l["key"])].mean()), 4)) if l.get("key") else l for l in spec["links"]]
-    main = dict(months=MONTHS, seeds=seeds, citizens=Params(**spec["world"]).citizens, groups=[g for g in spec["groups"] if any(v["group"] == g for v in levers)],
+    main = dict(months=MONTHS, seeds=seeds, citizens=full_params(**spec["world"]).citizens, groups=[g for g in spec["groups"] if any(v["group"] == g for v in levers)],
                 levers=levers, metrics=[dict(m, kind=str(kinds[j]), calm=round(float(base[:, 12:24, j].mean()), 4)) for j, m in enumerate(spec["metrics"])],
-                nodes=spec["nodes"], links=links, kinds=kinds.tolist(), scenarios=scenarios,
+                nodes=spec["nodes"], links=links, routes=routes, route_rate=ROUTE_RATE, kinds=kinds.tolist(), scenarios=scenarios,
                 mixes=dict(tests=tests, typical=np.median(gap, 0).round(2).tolist(), share=np.quantile(share, 0.9, 0).round(3).tolist()),
                 groups_calm=groups[:, calm_run].mean((0, 1)).round(1).tolist(), failures_calm=int(fails[calm_run]), runs=len(plans) * seeds,
                 households=dict(info=info, calm=packed[calm_run]))
@@ -239,17 +269,13 @@ def estimate(parts, kinds):
 
 
 def trust(world, seeds):
-    """Figures for the page's "Can I trust it?" and "Why" sections, from the model and the result files."""
-    growth, infl = benchmark.run(seeds=seeds, **world)
-    guesses = list(csv.DictReader(open("results/sensitivity_summary.csv")))
-    calm, route = {}, {}
-    for r in csv.DictReader(open("results/by_channel.csv")):
-        if 12 < int(r["month"]) <= 24:
-            if r["route"] == "calm": calm[r["seed"], r["month"]] = float(r["missed_households"])
-            else: route.setdefault(r["route"], []).append((float(r["repo_to"]), r["seed"], r["month"], float(r["missed_households"])))
-    return dict(growth=round(float(growth.mean(0).min()), 3), inflation=round(float(infl.mean(0).min()), 3), guesses=guesses,
-                routes={k: round(float(np.mean([x / calm[s, m] - 1 for _, s, m, x in v]) * 100), 2) for k, v in route.items()}, route_rate=max(v[0][0] for v in route.values()),
-                credit=json.load(open("results/credit_model.json")), sizes=list(csv.DictReader(open("results/scale_summary.csv"))))
+    """Figures for "Can I trust it?": the checks against published figures on this very world, then
+    three results from the first, simpler version of Eco, which the page labels as such."""
+    rows, _, errors = validation.run(seeds=seeds, calm_months=CALM, ageing=AGEING, **{**FULL, **world})
+    if errors: raise SystemExit("Checks failed to run:\n  " + "\n  ".join(errors))
+    checks = [{k: round(float(x), 3) if k in ("eco", "margin", "low", "high") else x for k, x in r.items()} for r in rows]
+    table = lambda name: list(csv.DictReader(open(f"results/{name}.csv")))
+    return dict(checks=checks, guesses=table("sensitivity_summary"), sizes=table("scale_summary"), credit=json.load(open("results/credit_model.json")))
 
 
 def write(main, detail, folder="web"):
@@ -264,10 +290,11 @@ def write(main, detail, folder="web"):
 
 
 def cli():
-    a = argparse.ArgumentParser(); a.add_argument("--seeds", type=int, default=SEEDS); a.add_argument("--check", action="store_true"); a = a.parse_args()
+    a = argparse.ArgumentParser(); a.add_argument("--seeds", type=int, default=SEEDS); a.add_argument("--check", action="store_true")
+    a.add_argument("--keep", help="folder for finished worlds, so a stopped build can carry on"); a = a.parse_args()
     spec = load()
     if a.check: return print(len(spec["levers"]), "levers,", len(spec["metrics"]), "measures,", len(spec["scenarios"]), "scenarios: no mistakes found")
-    began = time.time(); main, detail = build(spec, a.seeds)
+    began = time.time(); main, detail = build(spec, a.seeds, keep=a.keep)
     main.update(trust(spec["world"], a.seeds))
     size, n = write(main, detail), len(main["metrics"])
     print(f"{main['runs']} runs in {time.time() - began:.0f} seconds, {size:.1f} MB")
