@@ -38,7 +38,7 @@ def test_settings_keep_their_type():
 
 
 def test_whole_check_runs_and_leaves_the_world_alone():
-    out, curves, errors = v.one((0, 20_000, "rule", {}))
+    out, curves, errors = v.one((0, 20_000, "rule", 240, {}))
     assert not errors and len(curves) == 3
     rows, _, _ = v.summarise([(out, curves, errors)])
     assert [r["key"] for r in rows if r["verdict"] == "not measured"] == []
@@ -50,5 +50,16 @@ def test_whole_check_runs_and_leaves_the_world_alone():
 
 def test_broken_check_is_reported(monkeypatch):
     monkeypatch.setattr(v, "cut_facts", lambda base: 1 / 0)
-    out, _, errors = v.one((0, 8_000, "snap", {}))
+    out, _, errors = v.one((0, 8_000, "snap", 60, {}))
     assert "ZeroDivisionError" in errors[0] and "cut_old_loans" not in out and "gini" in out
+
+
+def test_partial_pass_through_softens_only_new_household_loans():
+    base = World(Params(citizens=20_000, seed=1)).calibrate(120)
+    full, part = base.branch(), base.branch()
+    part.p.pass_through = 0.7
+    assert full.branch().step(0.055) == part.branch().step(0.055)      # no rate change, no difference
+    for w in (full, part): w.step(0.095)
+    new = lambda w: w.pers_rate[(w.pers_n == w.p.personal_term) & (w.barred == 0)].max()
+    assert new(full) == pytest.approx(0.095 + base.p.personal_margin)
+    assert new(part) == pytest.approx(0.055 + 0.7 * 0.04 + base.p.personal_margin)

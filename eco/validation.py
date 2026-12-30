@@ -174,12 +174,12 @@ def cut_facts(base):
 
 def one(job):
     """All checks for one seed. A group that fails to run is reported, not hidden."""
-    seed, citizens, path, changes = job
-    base = World(Params(citizens=citizens, seed=seed, **changes)).calibrate(240)
+    seed, citizens, path, calm, changes = job
+    base = World(Params(citizens=citizens, seed=seed, **changes)).calibrate(calm)
     out, curves, errors = {}, None, []
 
     def fintech():
-        w = World(Params(**{**dict(citizens=citizens, seed=seed), **changes, "fintech": True})).calibrate(240)
+        w = World(Params(**{**dict(citizens=citizens, seed=seed), **changes, "fintech": True})).calibrate(calm)
         return dict(late_fintech=100 * np.mean([w.step()["fin_bad"] for _ in range(24)]))
     for group in (lambda: calm_facts(base), lambda: cut_facts(base), fintech):
         try: out.update(group())
@@ -189,8 +189,8 @@ def one(job):
     return out, curves, errors
 
 
-def run(citizens=100_000, seeds=12, path="rule", workers=None, **changes):
-    jobs = [(s, citizens, path, changes) for s in range(seeds)]
+def run(citizens=100_000, seeds=12, path="rule", workers=None, first_seed=0, calm_months=240, **changes):
+    jobs = [(s, citizens, path, calm_months, changes) for s in range(first_seed, first_seed + seeds)]
     with ProcessPoolExecutor(workers or os.cpu_count()) as pool: done = list(pool.map(one, jobs))
     return summarise(done)
 
@@ -253,10 +253,12 @@ if __name__ == "__main__":
     a.add_argument("--citizens", type=int, default=100_000)
     a.add_argument("--seeds", type=int, default=12)
     a.add_argument("--path", choices=("rule", "line", "snap"), default="rule", help="how the rate returns after the rise")
+    a.add_argument("--first-seed", type=int, default=0, help="use fresh seeds to check settings chosen on seeds 0 and up")
+    a.add_argument("--calm-months", type=int, default=240, help="length of the calibration run")
     a.add_argument("--set", nargs="+", default=[], metavar="name=value")
     a.add_argument("--out")
     v = a.parse_args()
-    result = run(v.citizens, v.seeds, v.path, **parse(v.set))
+    result = run(v.citizens, v.seeds, v.path, first_seed=v.first_seed, calm_months=v.calm_months, **parse(v.set))
     show(*result)
     if v.out:
         with open(v.out, "w", newline="") as f:
