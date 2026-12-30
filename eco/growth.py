@@ -113,13 +113,25 @@ def late(w, kind, bal, due, miss):
     u = np.random.default_rng([p.seed, w.t, 6, LATE[kind]]).random(w.H)
     heavy = np.clip(due / np.maximum(w.income, 1) / 0.25, 0.25, 3)
     out = 1 + (p.late_jobless - 1) * (np.bincount(w.w_house, w.job == -1, w.H) > 0)
-    start = w.late_chance * heavy * out * (p.late_fintech if kind == "fin" else 1)
+    start = w.late_chance * heavy * out * dict(home=p.late_home, pers=p.late_personal, fin=p.late_fintech)[kind]
     return (bal > 0) & np.where(miss > 0, u > p.late_cure, u < start)
 
 
 def tune_late(w, r, pull):
     w.late_chance *= 1 + 0.05 * max(pull, 0.4) * np.clip(1 - r["bad_loans"] / w.p.bad_loans, -1, 1)
     w.late_chance = min(w.late_chance, 0.2)
+
+
+def share_large_losses(w, loss):
+    """Banks may not lend one firm more than a fixed part of their capital, so big loans are shared between banks.
+    Here one bank keeps the books, and the others carry what is above the limit, by size of capital."""
+    limit = w.p.large_exposure
+    if limit <= 0: return
+    own = np.maximum(w.equity, 0)
+    over = np.maximum(loss - limit * w.p.lgd_firm * own[w.f_bank], 0)
+    if not over.any() or own.sum() <= 0: return
+    move = w.by_f(over) - over.sum() * own / own.sum()
+    w.equity += move; w.reserve += move
 
 
 def record(w, row, parts):

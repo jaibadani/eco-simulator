@@ -337,8 +337,11 @@ class Params:
     self_pay: float = 0.0          # average self-employed earnings against an employee's pay; 0 = as first drawn
     indebted: float = 0.0          # share of households with a bank loan; calibration then sets how many borrow and how much; 0 = only how many
     late_cure: float = 0.0         # some borrowers miss EMIs although they have money (disputes, failed payments, moves); share of them who resume each month; 0 = nobody does
-    late_fintech: float = 1.5      # GUESS: how much more often this happens on small app loans
+    late_home: float = 1.0         # how often this happens on home loans, against the average
+    late_personal: float = 1.0     # same, personal loans
+    late_fintech: float = 1.5      # same, small app loans
     late_jobless: float = 3.0      # GUESS: and in homes where someone is out of work
+    large_exposure: float = 0.0    # most a bank may lend one firm, share of its capital; 0 = no limit
     product_tax: float = 0.0       # taxes on goods besides GST: fuel, alcohol, customs, share of final sales
     # --- feature/validation (sources in docs/features/validation.md) ---
     pass_through: float = 1.0      # share of a repo change that reaches the rate on new household loans; PUBLISHED: 0.64 to 0.74

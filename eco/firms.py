@@ -8,6 +8,7 @@ Money: firms pay each other only through `pay_f`. An unpaid invoice is a debt be
 nothing to any bank's books. `Chain.audit()` checks that what buyers owe equals what suppliers are owed.
 """
 import numpy as np
+from . import growth  # hook: growth
 
 SECTORS = ("farming", "goods", "energy", "materials", "construction", "trade", "business", "public")
 LABELS = ("Farming", "Food and consumer goods", "Energy and mining", "Materials and machinery", "Construction",
@@ -328,6 +329,7 @@ class Chain:
         w.f_dep -= cash; w.f_loan -= cash
         loss = w.f_loan * w.p.lgd_firm * gone
         w.f_loan -= loss; w.equity -= w.by_f(loss); w.f_miss[gone] = 0
+        growth.share_large_losses(w, loss)  # hook: growth
         debt = self.debts() * gone
         part = np.minimum(1, w.f_dep / np.maximum(debt, 1e-9)) * gone
         who = np.flatnonzero(gone)

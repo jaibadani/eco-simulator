@@ -14,8 +14,8 @@ from .world import World
 MONTHS = 480                    # calm months before a world is used; 240 leaves unemployment too high
 AGEING = 72                     # people age in the last 72 of them, so the calm world fits a growing workforce
 FULL = dict(people=True, open_economy=True, sectors=True, finance=True,
-            pass_through=0.7, personal_margin=0.05, floating_share=0.8,
-            personal_holders=0.22, home_holders=0.10, wage_slope=1.0,
+            pass_through=0.65, personal_margin=0.05, floating_share=0.8,
+            personal_holders=0.22, home_holders=0.10, wage_slope=0.7,
             spare_capacity=0.35,    # PUBLISHED: factories used about 74% of capacity on average, RBI OBICUS survey
             # growth and who spends (eco/growth.py)
             growth=0.055,           # GUESS: real GDP grew 6.5% to 7.7% a year lately, the workforce about 1%
@@ -30,11 +30,14 @@ FULL = dict(people=True, open_economy=True, sectors=True, finance=True,
             self_pay=0.8,           # derived from PUBLISHED earnings: PLFS 2025
             outside_debt=0.5,       # PUBLISHED: insurance, provident and pension funds, small savings, part of mutual funds, March 2025
             transfer=4000.0, transfer_reach=0.4,   # GUESS: subsidies and cash support come to about 4% of GDP
+            large_exposure=0.20,    # PUBLISHED: RBI Large Exposures Framework, 20% of a bank's core capital
             bank_payout=0.35,       # GUESS: banks keep about two thirds of profit to grow
             # loans
             debt_to_gdp=0.455,      # PUBLISHED
             indebted=0.42,          # GUESS: 22% to 35% in 2018, when household debt was a third smaller against GDP
             emi_limit=0.60, personal_term=84,      # GUESS: vehicle, gold, study and farm loans count as personal
+            late_home=1.5, late_personal=0.5, late_fintech=4.0,    # TUNED to loans late 31 to 90 days (CRIF) and app loans late 90 to 180 days (FACE)
+            invest_reaction=0.2,    # TUNED to growth after a rate rise (Kapur and Behera)
             late_cure=0.45)         # TUNED: personal loans late 31 to 90 days against 91 to 180 days, CRIF
 
 
