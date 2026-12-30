@@ -97,3 +97,6 @@ class Params:
     social_weight: float = 0.2     # GUESS: influence of neighbours on confidence
     caution: float = 0.5           # GUESS: extra savings wanted when confidence is lost
     shops: int = 3                 # GUESS: firms each household buys from
+
+    # --- feature/validation (sources in docs/features/validation.md) ---
+    pass_through: float = 1.0      # share of a repo change that reaches the rate on new household loans; PUBLISHED: 0.64 to 0.74
