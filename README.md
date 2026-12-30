@@ -28,11 +28,13 @@ Each change is made in a copy of a calm world. Both worlds then live through the
 
 All 28 changes, for three years: [results/full_levers.csv](results/full_levers.csv). The full story is in [the step 14 report](docs/reports/step-14-full-economy.md).
 
+**Treat the ranges as a little too narrow.** The website runs the same changes in other worlds, with fintech lenders switched on. Clear effects agree in direction and rough size, but 86 of 399 matching figures differ by more than both ranges allow, where about 20 would be expected. Small effects can change with the set of worlds.
+
 **Does size matter?** Not much. With every feature on, one world of 10 million citizens gives 9.8% more households missing an EMI at a 9.5% repo rate. The 24 small worlds range from 6.4% to 11.0%.
 
 ## Does it look like India?
 
-Partly. Of 17 checks that were not used for tuning, 4 are inside the published range. [All 25 checks and their sources](docs/features/validation.md).
+Partly. Of 17 checks that were not used for tuning, 4 are inside the published range in 48 worlds. The website uses another 24 worlds and gets 6. The two that change are borderline: how far growth falls after a rate rise, and when inflation is lowest. [All 25 checks and their sources](docs/features/validation.md).
 
 | | Eco | Published |
 | --- | --- | --- |
@@ -110,7 +112,7 @@ python -m eco.scale 10000000 --full                 # 10 million with every feat
 python -m eco.scale_report                          # compare world sizes
 python -m eco.credit                                # train and test the credit model
 python -m eco.fintech_experiment                    # compare lending rules, about 2 minutes
-python -m eco.web_data                              # rebuild the website's data, about 2 minutes
+python -m eco.web_data                              # rebuild the website's data, about 2 hours on 4 cores; add --keep DIR so it can resume
 python -m eco.report                                # redraw the charts
 python -m pytest tests                              # the checks
 ```
