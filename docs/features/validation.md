@@ -4,6 +4,8 @@
 
 **Finding 2: the calm world matches India on income inequality and total bank lending, but not on what the economy spends its money on. Households spend 87% of GDP (India: 57%) and investment is 5% (India: 32%).**
 
+**Final build:** the values recommended below are now in `eco/full.py`, together with a longer calibration in which the workforce grows, and 35% spare capacity from the RBI survey. Over 48 worlds, 4 of the 17 TEST rows are in range and one is close. The final numbers for all 25 rows are in [results/full_validation.csv](../../results/full_validation.csv). The rest of this report was written before the final build.
+
 Run it again at any time:
 
 ```bash
