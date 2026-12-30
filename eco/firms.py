@@ -169,6 +169,16 @@ class Chain:
         self.normal += np.where(calm, (self.units - self.normal) / 24, 0)
         return self.units
 
+    def lose_work(self, w, labour):
+        """Staff who fell ill or were sent home made nothing. `labour` was already taken off the stock as if one unit
+        of labour made one unit of goods, so correct that and put the unused inputs back."""
+        share = np.minimum(labour / np.maximum(self.units * self.labour(w), 1e-9), 1)
+        gone = self.units * share
+        w.stock += labour - gone
+        self.units = self.units - gone
+        self.stock_in += (gone[:, None] * self.use)
+        self.cost = self.cost * (1 - share)
+
     def real(self): return (self.units * LABOUR[self.sector]).sum()
 
     # ----------------------------------------------------------------- demand

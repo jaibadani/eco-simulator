@@ -98,6 +98,122 @@ class Params:
     caution: float = 0.5           # GUESS: extra savings wanted when confidence is lost
     shops: int = 3                 # GUESS: firms each household buys from
 
+    # --- feature/households (eco/households.py) ---
+    people: bool = False           # switch, set when the world is built: ages, births, deaths, working life, migration
+    participation: float = 0.593   # PUBLISHED: people aged 15+ who work or look for work, PLFS 2025, usual status (mospi.gov.in)
+    retire_age: float = 60         # GUESS: employees; the self-employed stop 7 years later
+    birth_rate: float = 18.4       # PUBLISHED: births per 1,000 people a year, SRS 2023 (censusindia.gov.in)
+    net_migration: float = 0.0     # people arriving, less people leaving, per 1,000 a year
+    farm_exit: float = 0.01        # GUESS: farmers a year who leave to look for a job, at the starting pay gap
+    gig_fallback: float = 0.0      # monthly share of the long-term jobless who turn to small self-employed work
+    graduates: float = 0.20        # GUESS: share of new workers with a degree
+    skill_loss: float = 0.005      # GUESS: skill lost in each month without work
+    training: float = 0.0          # share of the jobless trained each month, paid by the government
+    training_cost: float = 15000.0 # GUESS: rupees per person trained
+    training_gain: float = 0.10    # GUESS: higher skill after training
+    pension: float = 0.0           # rupees a month to each person aged 60 or more, at the world's first-month wages; rises with wages
+    min_wage: float = 0.0          # rupees a month, at the world's first-month wages; rises with wages; 0 means none
+    min_wage_reach: float = 0.6    # GUESS: share of workers whose employer obeys it
+    min_wage_job_loss: float = 0.02 # GUESS: extra monthly chance of losing the job when the law doubles its cost
+    save_target: float = 1.0       # 1.2 means households want 20% more in the bank
+    rate_saving: float = 0.0       # rise in that target for each point on the repo rate, 0.05 = 5%
+    emi_extend: float = 0.0        # share of home loans that get longer, instead of a higher EMI, when rates rise
+    emi_holiday: float = 0.0       # share of up-to-date bank borrowers whose EMIs are paused this month
+    # --- feature/policy: government and reserve bank (eco/policy.py). Defaults change nothing. ---
+    # taxes. income_tax, sales_tax (GST) and profit_tax above are also levers
+    tax_slabs: bool = False        # use India's income tax slabs instead of the flat income_tax
+    tax_free_income: float = 1.2e6 # PUBLISHED: no tax up to 12 lakh a year, FY 2026-27 (only with tax_slabs)
+    top_tax: float = 0.30          # PUBLISHED: rate above 24 lakh a year, FY 2026-27 (only with tax_slabs)
+    tax_progressive: float = 0.0   # 0 = flat income_tax; 1 = the same total, taken only from pay above the middle worker's
+    dividend_tax: float = 0.0      # tax on dividends paid to owners
+    gst_pass_through: float = 0.7  # GUESS: part of a GST change that reaches prices
+    gst_essentials_cut: float = 0.0  # points of GST taken off basic needs
+    gst_luxury: float = 0.0        # extra GST on spending beyond five times basic needs
+    # spending and welfare. transfer and stabiliser above are also levers
+    extra_spending: float = 0.0    # day-to-day public spending added, share of GDP
+    public_works: float = 0.0      # roads, power and other building added, share of GDP
+    works_return: float = 0.15     # GUESS: extra yearly output per rupee of public works in place
+    works_wear: float = 0.04       # GUESS: public works worn out each year
+    transfer_reach: float = 0.2    # poorest share of households that gets `transfer`
+    basic_income: float = 0.0      # rupees a month to every person
+    jobless_pay: float = 0.0       # rupees a month to every worker without a job
+    public_jobs: float = 0.0       # public jobs on offer to people without work, share of all workers
+    public_job_pay: float = 7500.0 # GUESS: rupees a month for a public job
+    # debt and fiscal limits
+    bond_years: float = 0.0        # years over which government debt is repriced; 0 = at once
+    debt_premium: float = 0.0      # rise in the bond rate per 1.00 of extra debt to GDP
+    outside_debt: float = 0.0      # build-time switch: debt held outside banks at the start, share of GDP
+    outside_payout: float = 0.3    # GUESS: part of the interest on it paid in cash, the rest is added to savings
+    deficit_limit: float = 1.0     # highest yearly deficit, share of GDP; 1 = no limit
+    debt_limit: float = 10.0       # debt the government steers back to, share of GDP; 10 = no limit
+    fiscal_by_tax: bool = False    # meet a limit with a surcharge on pay instead of spending cuts
+    fiscal_speed: float = 1.0      # GUESS: share of a deficit gap closed each year
+    debt_speed: float = 0.05       # GUESS: share of excess debt the government aims to repay each year
+    # reserve bank. crr, sdf_gap and msf_gap above are also levers
+    repo_shift: float = 0.0        # added to the repo rate, whether it is fixed or set by the rule
+    rbi_rule: bool = False         # the RBI sets the repo rate itself when no rate is given
+    rbi_target: float = 0.04       # PUBLISHED: inflation target, kept until March 2031
+    rbi_inflation_weight: float = 1.5  # GUESS: textbook Taylor rule
+    rbi_jobs_weight: float = 0.5   # GUESS: cut in points per point of extra unemployment
+    rbi_smoothing: float = 0.8     # GUESS: weight on the previous rate at each meeting
+    rbi_meeting: int = 2           # PUBLISHED: months between rate decisions
+    rbi_floor: float = 0.02        # GUESS
+    rbi_ceiling: float = 0.12      # GUESS
+    slr: float = 0.18              # PUBLISHED: share of deposits banks must keep in government bonds
+    bond_buying: float = 0.0       # RBI bond purchases (+) or sales (-) a year, share of GDP
+    buying_effect: float = 0.05    # GUESS: fall in the bond rate per 1.00 of GDP bought
+    liquidity_scale: float = 0.01  # GUESS: spare cash, share of deposits, that moves the overnight rate most of the way
+    # --- feature/external: trade, rupee, oil, monsoon, pandemic (sources in docs/features/external.md) ---
+    # levers: every one is neutral at its default
+    world_demand: float = 0.0      # change in foreign income against its normal path, -0.05 = 5% lower
+    foreign_tariff: float = 0.0    # extra tariff other countries put on our exports
+    import_tariff: float = 0.0     # extra tariff we put on imports other than oil
+    oil_price: float = 0.0         # change in the world oil price, 0.5 = 50% dearer
+    rupee_shock: float = 0.0       # push on the rupee, 0.05 = 5% weaker
+    foreign_rate: float = 0.0      # change in interest rates abroad, 0.01 = 1 point
+    capital_outflow: float = 0.0   # money foreign investors pull out, share of yearly GDP, at a yearly pace
+    outflow_months: int = 12       # how long they keep pulling out
+    remittances: float = 0.0       # change in money sent home by workers abroad
+    rain_shortfall: float = 0.0    # monsoon rain below normal, 0.10 = 10% less; negative = good rains
+    rain_months: int = 12          # one harvest year
+    food_shock: float = 0.0        # food price change from any other cause
+    pandemic: float = 0.0          # people one sick person infects when nobody is careful, 0 = no pandemic
+    lockdown: float = 0.0          # 0 = open, 1 = as strict as India in April to June 2020
+    lockdown_months: int = 3
+    fx_intervention: float = 0.5   # GUESS: share of any dollar gap the reserve bank covers from its reserves
+    oil_pass: float = 0.7          # GUESS: share of an oil price rise passed on to buyers
+    open_economy: bool = False     # True: the rupee also reacts to the repo rate, and imports to demand at home
+    # facts and behaviour behind the levers
+    export_share: float = 0.222    # PUBLISHED: exports, share of GDP, 2025-26
+    import_share: float = 0.244    # PUBLISHED: imports, share of GDP, 2025-26
+    oil_share: float = 0.044       # PUBLISHED: oil imports, 174 of about 3,930 billion dollars of GDP, 2025-26
+    oil_export_share: float = 0.010 # PUBLISHED, scaled up: refined oil exports, 23 billion dollars in April to October 2025
+    current_account: float = -0.006  # PUBLISHED: share of GDP, 2025-26
+    remittance_share: float = 0.040  # PUBLISHED: share of GDP, 2025-26
+    fx_reserves: float = 0.175     # PUBLISHED: 689 billion dollars, March 2026, share of GDP
+    farm_share: float = 0.18       # PUBLISHED: farming, share of the economy, 2025-26
+    food_weight: float = 0.3675    # PUBLISHED: food in the consumer price index, 2024 series
+    food_need_share: float = 0.5   # GUESS: food in the basic needs of a household
+    rain_food_price: float = 0.27  # PUBLISHED: 10% less rain adds up to 1 point to inflation, through food
+    rain_harvest: float = 0.3      # GUESS: % of farm output lost per 1% less rain
+    food_elasticity: float = 0.4   # GUESS: % less food bought when it costs 1% more
+    world_elasticity: float = 1.5  # GUESS: % more exports when foreign income rises 1%
+    export_elasticity: float = 0.6 # GUESS: % more exports when they get 1% cheaper abroad
+    import_elasticity: float = 0.4 # GUESS: % fewer imports when they cost 1% more
+    import_income: float = 1.2     # GUESS: % more imports when demand at home rises 1%
+    oil_elasticity: float = 0.1    # GUESS
+    trade_months: float = 6.0      # GUESS: months for trade volumes to follow prices
+    import_pass: float = 0.2       # GUESS: share of dearer imports passed on to buyers
+    export_dollar: float = 0.6     # GUESS: share of a weaker rupee that exporters keep as higher rupee prices
+    fx_flow: float = 3.0           # GUESS: % weaker rupee when 1% of GDP a year leaves uncovered
+    fx_rate: float = 1.0           # GUESS: % stronger rupee per point of extra interest at home
+    outflow_risk: float = 1.0      # GUESS: points added to firm loan rates when 1% of GDP a year leaves
+    remittance_homes: float = 0.2  # GUESS: share of households with someone working abroad
+    lockdown_work: float = 0.28    # TUNED to output in April to June 2020: share of workers who cannot work in a full lockdown
+    lockdown_spend: float = 0.4    # TUNED, same: share of optional spending that stops in a full lockdown
+    lockdown_spread: float = 0.7   # GUESS: share of infections a full lockdown prevents
+    fear: float = 0.5              # GUESS: optional spending avoided, per share of households infected
+    immunity_months: float = 12.0  # GUESS
     # --- feature/firms: sectors and supply chains (needs sectors=True, except markup_shift) ---
     sectors: bool = False          # switch, fixed when the world is built
     markup_shift: float = 0.0      # added to every firm's markup, works without sectors too

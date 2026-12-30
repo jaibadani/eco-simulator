@@ -146,3 +146,31 @@ def test_works_with_fintech_lenders():
 
 
 MAIN = {'price': 1.6192546399036367, 'gdp': 119040166.1564095, 'output': 85481673.25611576, 'unemployment': 0.0, 'household_debt': 0.4152670350106304, 'investment': 2662941.62601597, 'firm_debt': 0.12016646661152172, 'missed': 0.012808783165599268, 'capital': 0.18066818515341587, 'confidence': 0.9938096085795008, 'gov_debt': 0.16107265721780878}
+
+
+# ---------------------------------------------- together with the other features
+TOGETHER = [dict(oil_price=1.0), dict(oil_price=-0.5), dict(world_demand=-0.3), dict(rupee_shock=0.3), dict(rain_shortfall=0.5),
+            dict(pandemic=3.0, lockdown=0.8), dict(min_wage=15000.0), dict(sales_tax=0.2), dict(sales_tax=0.0),
+            dict(public_jobs=0.05), dict(import_tariff=0.5), dict(capital_outflow=0.05)]
+
+
+@pytest.fixture(scope="module")
+def everything():
+    return World(Params(citizens=20_000, seed=4, sectors=True, people=True, fintech=True)).calibrate(120)
+
+
+@pytest.mark.parametrize("change", TOGETHER, ids=str)
+def test_books_balance_with_other_features(everything, change):
+    rows = run(everything, 18, **change)[1]
+    assert all(np.isfinite(v) for r in rows for v in r.values() if v is not None)
+
+
+@pytest.mark.parametrize("change", [dict(oil_price=0.5), dict(sales_tax=0.18), dict(rupee_shock=0.2)], ids=str)
+def test_cost_shocks_are_counted_once(base, change):
+    """With wages and shortages held still, a cost shock should add as much to prices with the supply chain as without."""
+    plain = World(Params(citizens=40_000, seed=1)).calibrate(240)
+    still = dict(wage_slope=0, price_reaction=0, shortage_pricing=0)
+    def rise(w): return run(w, 30, **still, **change)[1][-1]["price"] / run(w, 30, **still)[1][-1]["price"] - 1
+    a, b = rise(base), rise(plain)
+    print(change, a, b)
+    assert b > 0 and a == pytest.approx(b, rel=0.35)
