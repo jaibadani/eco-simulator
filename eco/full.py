@@ -54,6 +54,7 @@ FULL = dict(people=True, open_economy=True, sectors=True, finance=True,
             bond_margin=0.014,      # PUBLISHED: governments pay 6.6% (centre) to 7.4% (states) on their debt
             income_tax=0.085, tax_progressive=1.0, dividend_tax=0.13,  # TUNED to 3.4% of GDP (PUBLISHED); only the better paid pay
             rain_harvest=0.34,      # PUBLISHED: ICRIER Working Paper 269
+            farm_supply=0.13,       # PUBLISHED: 0.06 to 0.2, Binswanger and others 1993, Pandey and others 2011 (ageconsearch.umn.edu/record/199100)
             graduate_own=0.5,       # GUESS: graduates wait for salaried work
             first_job=0.01,         # TUNED to joblessness at ages 15 to 29 (PLFS 2025)
             late_cure=0.45)         # TUNED: personal loans late 31 to 90 days against 91 to 180 days, CRIF

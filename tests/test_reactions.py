@@ -102,3 +102,18 @@ def test_graduates_wait_longer_for_a_first_job(base):
     assert base.fresh.max() == 2 and not base.fresh[base.job >= 0].any()
     slow, even = (mean(run(base, 24, first_job=f)[1], "jobless_youth") for f in (0.01, 1.0))
     assert slow > even
+
+
+def test_extra_money_makes_crops_dearer_instead_of_growing_more(base):
+    out = {}
+    for supply in (0.0, 0.13):
+        w, a = run(base, 6, farm_supply=supply); w2, b = run(base, 6, farm_supply=supply, transfer=base.p.transfer * 1.5)
+        out[supply] = mean(b, "output") / mean(a, "output") - 1, mean(b, "cpi") / mean(a, "cpi") - 1
+        assert (w.x.crop == 1) == (supply == 0)
+    assert w2.x.crop > w.x.crop
+    assert out[0.13][0] < out[0.0][0] and out[0.13][1] > out[0.0][1]
+
+
+def test_crop_prices_do_not_move_any_money(base):
+    a, b = (run(base, 1, farm_supply=s)[0] for s in (0.0, 0.13))
+    assert np.allclose(a.dep, b.dep) and np.allclose(a.f_dep, b.f_dep) and a.gov_cash == pytest.approx(b.gov_cash)

@@ -195,6 +195,8 @@ class Params:
     food_weight: float = 0.3675    # PUBLISHED: food in the consumer price index, 2024 series
     food_need_share: float = 0.5   # GUESS: food in the basic needs of a household
     rain_food_price: float = 0.27  # PUBLISHED: 10% less rain adds up to 1 point to inflation, through food
+    farm_supply: float = 0.0       # PUBLISHED in eco/full.py: extra crops grown when prices rise 1%, 0 = as much as people want
+    farm_months: float = 36.0      # GUESS: months until farming has grown into a new level of demand
     rain_harvest: float = 0.3      # GUESS: % of farm output lost per 1% less rain
     food_elasticity: float = 0.4   # GUESS: % less food bought when it costs 1% more
     world_elasticity: float = 1.5  # GUESS: % more exports when foreign income rises 1%

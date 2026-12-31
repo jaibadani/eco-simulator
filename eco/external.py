@@ -30,7 +30,8 @@ def setup(w):
         stuck=np.argsort(np.argsort(np.argsort(np.argsort(w.skill)) / W + g.random(W))) / W,
         ill=np.zeros(H, np.int8), immune=np.zeros(H, bool), started=False, away=np.zeros(H), infected=0.0,
         lock=0.0, lost=None, keep=1.0, flow=0.0, account=0.0, firm_cost=0.0, food_extra=0.0, food_import=0.0,
-        real_fix=0.0, exports=0.0, imports=0.0, orders=0.0, outflow=0.0, pressure=0.0, gdp_fix=0.0)
+        real_fix=0.0, exports=0.0, imports=0.0, orders=0.0, outflow=0.0, pressure=0.0, gdp_fix=0.0,
+        eaten=None, crop=1.0, crop_part=0.0)
 
 
 def _timed(w, name, months):
@@ -43,7 +44,7 @@ def _timed(w, name, months):
 def begin(w, repo):
     """Start of the month: rupee, costs, harvest, infections."""
     p, x = w.p, w.x
-    x.flow = x.account = x.firm_cost = x.food_import = x.real_fix = x.gdp_fix = 0.0; x.keep = 1.0
+    x.flow = x.account = x.firm_cost = x.food_import = x.real_fix = x.gdp_fix = 0.0; x.keep = x.crop = 1.0
 
     # the rupee (log, up = weaker) moves half way each month to where the pressures push it
     x.outflow = _timed(w, "capital_outflow", p.outflow_months)
@@ -123,14 +124,27 @@ def contact(w, spend, needs):
 def food_bill(w, spend, informal, level):
     """Dearer food takes a bigger part of spending. Farmers get their share, the missing food is imported."""
     p, x = w.p, w.x
+    if p.farm_supply: crop_price(w, informal.sum() / level, informal.sum() / max(spend.sum(), 1))
     if x.food == 1 and x.harvest == 1: return informal
     extra = np.minimum(p.food_weight * spend * (x.food ** (1 - p.food_elasticity) - 1), 0.5 * (spend - informal))
     grown = x.farm * informal.sum()
     total = informal.sum() + extra.sum()
     x.food_import = extra.sum() - grown * (x.food * x.harvest - 1)
     x.keep = 1 - x.food_import / total
-    x.real_fix = (grown * (x.harvest - 1) - extra.sum()) / level   # output counts crops, not their price
+    x.real_fix += (grown * (x.harvest - 1) - extra.sum()) / level   # output counts crops, not their price
     return informal + extra
+
+
+def crop_price(w, bought, part):
+    """Crops cannot grow overnight. When people want more than usual, most of it shows up as dearer crops.
+
+    Households spend a fixed part of their money on crops, so the rupees stay the same: only amounts and prices move.
+    """
+    p, x = w.p, w.x
+    x.eaten = bought if x.eaten is None else x.eaten + (bought - x.eaten) / p.farm_months
+    x.crop = (bought / x.eaten) ** (1 / (1 + p.farm_supply))
+    x.crop_part = x.farm * part
+    x.real_fix += x.farm * bought * (1 / x.crop - 1)
 
 
 def farm_luck(w, share):
@@ -257,7 +271,7 @@ def row(w, made):
     price = made["price"]; gdp = made["gdp"]
     return dict(
         output=made["output"] + w.tech * x.real_fix, spending=made["spending"] + w.tech * x.real_fix,
-        cpi=price * (1 + p.food_weight * (x.food - 1)),
+        cpi=price * (1 + p.food_weight * (x.food - 1)) * (1 + x.crop_part * (x.crop - 1)),
         exports=x.exports / gdp, imports=x.imports / gdp, current_account=p.current_account + x.account,
         rupee=float(np.exp(x.rupee)), fx_reserves=p.fx_reserves + w.rb_fx / (12 * w.gdp_smooth),
         foreign_debt=-w.nfa.sum() / (12 * w.gdp_smooth), food_price=x.food, infected=x.infected)
