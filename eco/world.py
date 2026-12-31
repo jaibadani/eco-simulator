@@ -109,6 +109,7 @@ class World:
         self.pers_floating = np.random.default_rng([p.seed, 999, 7]).random(H) < p.personal_floating
         self.home_rate = np.full(H, p.repo + p.home_margin)
         self.pers_rate = np.full(H, p.repo + p.personal_margin)
+        self.home_made = np.full(H, -10_000); self.pers_made = np.full(H, -10_000)   # month of the newest loan
         self.home_miss = np.zeros(H, int); self.pers_miss = np.zeros(H, int)
         self.barred = np.zeros(H, int)
 
@@ -279,8 +280,8 @@ class World:
         if "emi" in channels:
             if p.personal_floating:                         # a floating loan keeps the margin it was made with
                 move = late - self.repo_path[max(len(self.repo_path) - 2 - p.rate_lag, 0)]
-                self.home_rate = self.home_rate + move * (self.floating & (self.home_n <= p.home_term - p.rate_lag))
-                self.pers_rate = self.pers_rate + move * (self.pers_floating & (self.pers_n <= p.personal_term - p.rate_lag))
+                self.home_rate = self.home_rate + move * (self.floating & (self.t - self.home_made > p.rate_lag))
+                self.pers_rate = self.pers_rate + move * (self.pers_floating & (self.t - self.pers_made > p.rate_lag))
             else: self.home_rate = np.where(self.floating, late + p.home_margin, self.home_rate)
         firm_rate = (late if "firms" in channels else old) + p.firm_margin
         lend_repo = repo if "credit" in channels else old
@@ -417,6 +418,7 @@ class World:
             getattr(self, kind)[:] += new
             getattr(self, kind + "_n")[new > 0] = term
             getattr(self, kind + "_rate")[new > 0] = rate
+            getattr(self, kind + "_made")[new > 0] = self.t
         self.dep += new_home + new_pers
         lent = new_home + new_pers
         if p.finance: new_home = finance.buy_homes(self, new_home)               # hook: finance

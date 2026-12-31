@@ -117,3 +117,20 @@ def test_extra_money_makes_crops_dearer_instead_of_growing_more(base):
 def test_crop_prices_do_not_move_any_money(base):
     a, b = (run(base, 1, farm_supply=s)[0] for s in (0.0, 0.13))
     assert np.allclose(a.dep, b.dep) and np.allclose(a.f_dep, b.f_dep) and a.gov_cash == pytest.approx(b.gov_cash)
+
+
+def test_a_late_payer_or_a_longer_loan_still_follows_the_repo_rate_both_ways(base):
+    w = base.branch()
+    h = np.flatnonzero((w.home > 0) & w.floating & (w.home_made < w.t - 12))
+    w.home_n[h[::2]] = w.p.home_term; w.home_n[h[1::2]] = 360              # months left say nothing about the age of a loan
+    old = w.home_rate.copy(); same = np.zeros(w.H, bool); same[h] = True
+    for repo in [0.12] * 6 + [w.p.repo] * 6:
+        w.step(repo); same &= w.home_made < base.t
+        if w.t == base.t + 6: assert np.allclose(w.home_rate[same], old[same] + 0.12 - w.p.repo)
+    assert same.sum() > 20 and np.allclose(w.home_rate[same], old[same])
+
+
+def test_no_loan_falls_below_the_repo_rate_after_a_wild_swing(base):
+    w = base.branch()
+    for repo in [0.12] * 9 + [0.02] * 9: w.step(repo)
+    assert w.home_rate[w.home > 0].min() >= 0.02 and w.pers_rate[w.pers > 0].min() >= 0.02
