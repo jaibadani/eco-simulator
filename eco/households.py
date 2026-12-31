@@ -88,6 +88,7 @@ def build(w):
     mix = (logs - w.hh_mu) / w.hh_sd + g.normal(0, 0.8, W)
     w.hh_cuts = np.quantile(mix, np.cumsum(EDU_SHARE)[:2])
     w.edu = np.digitize(mix, w.hh_cuts).astype(np.int8)
+    w.fresh = np.zeros(W, np.int8)                              # looking for a first job: 2 with a degree, 1 without
     w.idle = np.zeros(W, np.int16)                              # months out of work
     w.came = np.zeros(W, np.int8)                               # 1 left farming for a job, 2 self-employed for want of a job
     if not hasattr(w, "f_sector"):                              # sectors from the firms module win
@@ -152,7 +153,7 @@ def _draws(g, w):
 
 
 def _vacate(w, who):
-    w.job[who] = -3; w.w_col[who] = -1; w.idle[who] = 0; w.came[who] = 0; w.trained[who] = False; w.scar[who] = 1
+    w.job[who] = -3; w.w_col[who] = -1; w.idle[who] = 0; w.came[who] = 0; w.trained[who] = False; w.scar[who] = 1; w.fresh[who] = 0
 
 
 def _start_chance(w):
@@ -174,8 +175,9 @@ def _start_work(w, slot, col, d, seek=None):
     up = (edu < 2) & (u < (want - base) / (1 - base)); down = (edu == 2) & (u < (base - want) / base)
     w.talent[slot] = np.exp(w.hh_mu + w.hh_sd * z + GRADUATE_GAIN * up - GRADUATE_GAIN * down)
     w.edu[slot] = np.where(up, 2, np.where(down, 1, edu))
-    own = np.zeros(len(slot), bool) if seek else d["start"][slot] < _start_chance(w)
+    own = np.zeros(len(slot), bool) if seek else d["start"][slot] < _start_chance(w) * np.where(w.edu[slot] == 2, w.p.graduate_own, 1)
     w.job[slot] = np.where(own, -2, -1)
+    w.fresh[slot] = np.where(own | bool(seek), 0, 1 + (w.edu[slot] == 2))
     w.w_sector[slot] = np.minimum(np.digitize(d["sector"][slot], np.cumsum(SELF / SELF.sum())), 4)
     w.idle[slot] = 0; w.came[slot] = 0; w.trained[slot] = False; w.scar[slot] = 1
 

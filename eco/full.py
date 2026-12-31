@@ -29,14 +29,14 @@ FULL = dict(people=True, open_economy=True, sectors=True, finance=True,
             self_share=0.56,        # PUBLISHED: PLFS 2025
             self_pay=0.8,           # derived from PUBLISHED earnings: PLFS 2025
             outside_debt=0.5,       # PUBLISHED: insurance, provident and pension funds, small savings, part of mutual funds, March 2025
-            transfer=4000.0, transfer_reach=0.4,   # GUESS: subsidies and cash support come to about 4% of GDP
+            transfer=5300.0, transfer_reach=0.4,   # TUNED to a deficit of 7.4% to 8.1% of GDP (PUBLISHED); comes to 4.3% of GDP
             large_exposure=0.20,    # PUBLISHED: RBI Large Exposures Framework, 20% of a bank's core capital
             bank_payout=0.35,       # GUESS: banks keep about two thirds of profit to grow
             # loans
             debt_to_gdp=0.455,      # PUBLISHED
             indebted=0.42,          # GUESS: 22% to 35% in 2018, when household debt was a third smaller against GDP
             emi_limit=0.60, personal_term=84,      # GUESS: vehicle, gold, study and farm loans count as personal
-            late_home=1.5, late_personal=0.42, late_fintech=4.0,    # TUNED to loans late 31 to 90 days (CRIF) and app loans late 90 to 180 days (FACE)
+            late_home=1.2, late_personal=0.36, late_fintech=4.0,    # TUNED to loans late 31 to 90 days (CRIF) and app loans late 90 to 180 days (FACE)
             # how fast and how far people and firms react (docs/reports/step-16-reactions.md)
             order_speed=0.6, order_restock=3.0,    # GUESS: builders and services work off new orders in about a quarter
             net_debt_rule=True,     # firms count their cash against their loans before they stop investing
@@ -45,6 +45,17 @@ FULL = dict(people=True, open_economy=True, sectors=True, finance=True,
             mpc_poor=0.90,          # PUBLISHED: spent from each rupee of a monthly cash transfer, EAC-PM July 2026
             price_reaction=0.15,    # TUNED with wage_slope to inflation after a rate rise (Kapur and Behera)
             invest_reaction=0.05,   # TUNED to growth after a rate rise (Kapur and Behera)
+            # banks, taxes and first jobs, round two of step 16
+            deposit_extra=0.0215,   # derived: with half of a 5.5% repo rate, savers get 4.9%, banks' cost of funds in 2025-26 (PUBLISHED)
+            firm_interest=True,     # the published cost of funds covers all deposits
+            bank_cost=0.008,        # derived from PUBLISHED: running costs 2.0% of assets, less 1.3% of fees and other income
+            bank_tax=0.25,          # PUBLISHED: company tax rate
+            tax_wear=True,          # as in the tax law
+            bond_margin=0.014,      # PUBLISHED: governments pay 6.6% (centre) to 7.4% (states) on their debt
+            income_tax=0.085, tax_progressive=1.0, dividend_tax=0.13,  # TUNED to 3.4% of GDP (PUBLISHED); only the better paid pay
+            rain_harvest=0.34,      # PUBLISHED: ICRIER Working Paper 269
+            graduate_own=0.5,       # GUESS: graduates wait for salaried work
+            first_job=0.01,         # TUNED to joblessness at ages 15 to 29 (PLFS 2025)
             late_cure=0.45)         # TUNED: personal loans late 31 to 90 days against 91 to 180 days, CRIF
 
 

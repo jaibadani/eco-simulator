@@ -353,3 +353,9 @@ class Params:
     fuel_reprice: float = 0.2      # share of energy firms changing price each month; 1 = pump prices follow crude at once
     net_debt_rule: bool = False    # count a firm's cash against its loans before calling it too deep in debt to invest
     personal_floating: float = 0.0 # other household loans whose rate follows the repo rate
+    deposit_extra: float = 0.0     # part of the deposit rate that does not move with the repo rate
+    bank_tax: float = 0.0          # tax on bank profit
+    tax_wear: bool = False         # firms take worn-out machines off the profit they pay tax on
+    first_job: float = 1.0         # chance of a graduate's first job, against an experienced worker's; without a degree, its square root
+    graduate_own: float = 1.0      # graduates who start out self-employed, against people without a degree
+    firm_interest: bool = False    # firms' deposits earn interest too

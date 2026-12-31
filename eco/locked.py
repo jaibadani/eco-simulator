@@ -51,7 +51,7 @@ def bank_facts(base, months=24):
         for _ in range(months):
             r = w.step()
             assets.append((w.deposits() + w.equity + w.advance).sum()); equity.append(w.equity.sum())
-            net.append(loan_rate(w) * w.loans().sum() + r["bond_rate"] * w.bond.sum() - w.p.deposit_share * r["repo"] * w.dep.sum())
+            net.append(loan_rate(w) * w.loans().sum() + r["bond_rate"] * w.bond.sum() - (w.p.deposit_share * r["repo"] + w.p.deposit_extra) * w.dep.sum())
     finally: finance.bank_payout = pay
     year = 12 / months * np.sum(profit)
     return dict(bank_roa=100 * year / np.mean(assets), bank_roe=100 * year / np.mean(equity), bank_margin=100 * np.mean(net) / np.mean(assets))

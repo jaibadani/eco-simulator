@@ -315,11 +315,14 @@ class World:
         have = np.bincount(self.job[self.job >= 0], self.skill[self.job >= 0], F)
         slots = np.floor(np.maximum(goal - have, 0) / self.skill.mean() + u_slot).astype(int)
         seekers = np.flatnonzero(self.job == -1)
-        seekers = seekers[np.argsort(u_order[seekers])]
+        if p.people and p.first_job != 1:                   # a graduate's first job takes longer to find
+            seekers = seekers[np.argsort(-np.log(np.maximum(u_order[seekers], 1e-12)) / p.first_job ** (self.fresh[seekers] / 2), kind="stable")]
+        else: seekers = seekers[np.argsort(u_order[seekers])]
         opening = np.repeat(np.arange(F), slots)
         opening = opening[np.argsort((opening * 0.6180339 + np.arange(len(opening)) * 0.7548777) % 1)]
         n = min(len(seekers), len(opening))
         self.job[seekers[:n]] = opening[:n]
+        if p.people: self.fresh[self.job >= 0] = 0
         policy.public_jobs(self)  # hook: policy
         on = self.job >= 0
         made = np.bincount(self.job[on], self.skill[on], F)
@@ -351,7 +354,7 @@ class World:
         gift = p.transfer * trend * poor
         gift = policy.welfare(self, gift, trend, poor)  # hook: policy
         self.pay_h(gift); self.gov_cash -= gift.sum()
-        interest = self.dep * p.deposit_share * money_repo / 12
+        interest = self.dep * (p.deposit_share * money_repo + p.deposit_extra) / 12
         self.dep += interest; self.equity -= self.by_h(interest)
         income = pay - tax + gift + interest + self._last_other
         self._last_other = 0
@@ -517,7 +520,11 @@ class World:
         profit = revenue - vat - bill - f_int
         if self.chain: profit = profit - self.chain.cost  # hook: firms
         profit = profit - self.x.firm_cost  # hook: external
-        ptax = np.minimum(p.profit_tax * np.maximum(profit, 0), self.f_dep)
+        if p.firm_interest:                                 # firms' deposits earn interest too
+            earn = self.f_dep * (p.deposit_share * money_repo + p.deposit_extra) / 12
+            self.f_dep += earn; self.equity -= self.by_f(earn); profit = profit + earn
+        taxed = profit - wear * self.capital * level * (1 + p.markup) if p.tax_wear else profit
+        ptax = np.minimum(p.profit_tax * np.maximum(taxed, 0), self.f_dep)
         self.pay_f(-ptax); self.gov_cash += ptax.sum()
         repay = np.minimum(self.f_loan / 48, 0.5 * self.f_dep)
         self.f_dep -= repay; self.f_loan -= repay
@@ -547,6 +554,10 @@ class World:
         charge = self.advance * (money_repo + p.msf_gap) / 12
         net = extra - charge                                # reserve bank passes its profit to government
         self.reserve += net; self.equity += net; self.gov_cash -= net.sum()
+        if p.finance and p.bank_tax:
+            btax = p.bank_tax * np.maximum(self.equity - self.bank_worth, 0)
+            self.equity -= btax; self.reserve -= btax; self.gov_cash += btax.sum()
+        else: btax = np.zeros(1)
         surplus = np.maximum(self.equity - p.capital_start * self.rwa(), 0) / 2
         if p.finance: surplus = finance.bank_payout(self)   # hook: finance
         self.equity -= surplus; self.reserve -= surplus
@@ -600,7 +611,7 @@ class World:
             firm_missed=float((self.f_miss > 0).mean()), public=public * s_public / gdp, confidence=self.confidence.mean(), audit_error=err)
         if self.chain: row.update(self.chain.row(self))  # hook: firms
         self._made_share = self.tech * made.sum() / row["output"]  # hook: policy
-        policy.close(self, row, tax.sum(), vat.sum(), ptax.sum(), gift.sum(), public * s_public + state * s_invest,
+        policy.close(self, row, tax.sum(), vat.sum(), ptax.sum() + btax.sum(), gift.sum(), public * s_public + state * s_invest,
                      coupon.sum(), net.sum(), (order * fill).sum(), revenue.sum() - (self.chain.sold if self.chain else 0))  # hook: policy
         if p.fintech:
             row.update(fin_loans=self.fin.sum() / (12 * self.gdp_smooth), fin_new=new_fin.sum() / level,
