@@ -1,0 +1,12 @@
+key,label,unit,eco,margin,low,high,verdict,kind,source,note
+taxes,"Tax receipts, share of GDP",%,15.103179283353839,0.039923003016865466,17.46,21.34,too low,TEST,https://rbidocs.rbi.org.in/rdocs/Bulletin/PDFs/48T_25112026C94861490F9041B3A6051C43F18D0A1E.PDF,"centre and states; 19.1 in 2024-25, 19.7 budgeted for 2025-26"
+interest,"Government interest payments, share of GDP",%,3.7670971793734083,0.02246169418154114,4.815,5.885,too low,TEST,https://rbidocs.rbi.org.in/rdocs/Bulletin/PDFs/48T_25112026C94861490F9041B3A6051C43F18D0A1E.PDF,"5.3 in 2024-25, 5.4 budgeted for 2025-26"
+deficit,"Government deficit, share of GDP",%,6.55637031068791,0.11543833290972612,7.4,8.1,too low,TEST,https://rbidocs.rbi.org.in/rdocs/Bulletin/PDFs/48T_25112026C94861490F9041B3A6051C43F18D0A1E.PDF,2025-26 budget and 2024-25
+bank_roa,"Bank profit, share of assets",%,4.429914189329193,0.05197388107252394,1.26,1.54,too high,TEST,https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64263,2025-26
+bank_roe,"Bank profit, share of capital",%,30.706316121403237,0.3677570892759475,11.88,14.52,too high,TEST,https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64263,2025-26
+bank_margin,"Bank interest margin, share of assets",%,6.974421930788405,0.017493431994887728,2.9,3.1,too high,TEST,https://bharatsamachar.com/explainers/rbi-trend-progress-banking-2025-26-explained/,2025-26 and the year before
+wealth_top,Assets held by the richest tenth of households,%,61.13583413733784,0.45802491479974866,50.8,55.7,too high,TEST,https://www.mospi.gov.in/sites/default/files/press_release/press_note-AIDIS-240821.pdf,"rural and urban, 2019 survey, so old"
+jobless_youth,"Unemployment, ages 15 to 29",%,4.942755597496605,0.16860535124167145,9.9,15.0,too low,TEST,https://pib.gov.in/PressReleasePage.aspx?PRID=2246009,"2025, yearly and weekly measure"
+jobless_graduate,"Unemployment, graduates",%,5.234279941367913,0.16885951973337526,10.08,12.32,too low,TEST,https://pib.gov.in/PressReleasePage.aspx?PRID=2246009,"2025, yearly measure"
+multiplier_tax,"Output per rupee of extra income tax, first year",rupees,-1.1675664407509168,0.01617748436609315,-1.3333333333333333,-0.6666666666666666,in range,TEST,https://nipfp.org.in/media/documents/WP_2013_125.pdf,
+drought,Severe drought (rain 20% short): output in the first year,%,-1.4123769289559052,0.02411063890854067,-5.0,-2.0,too weak,TEST,https://epw.in/author/siddhartha-gadgil,range over 1951 to 2003; farming was a larger share then
