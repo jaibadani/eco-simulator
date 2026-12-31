@@ -27,11 +27,11 @@ Bold is outside the range by more than the margin of error. Both columns: 48 wor
 | [Home loans 31 to 90 days late](https://www.crifscore.com/media/6802/how-india-lends-report-may-2026.pdf), % | 1.71 to 2.09 | 1.97 | 2.13 | TUNED |
 | [Personal loans 31 to 90 days late](https://www.crifscore.com/media/6802/how-india-lends-report-may-2026.pdf), % | 1.44 to 1.76 | **2.01** | 1.73 | TUNED |
 | [Fintech loans 90 to 180 days late](https://faceofindia.org/wp-content/uploads/2026/09/Digital-Personal-Loans_-Q1FY26-27.pdf), % | 1.40 to 2.50 | 1.96 | 2.41 | TUNED |
-| [Repo cut passed to existing loans in 14 months](https://www.business-standard.com/finance/news/deposit-lending-rates-harden-despite-rbi-s-monetary-policy-rate-pause-126060501291_1.html), % | 64.1 to 78.3 | **62.3** | 76.8 | TEST |
-| [Repo cut passed to new loans](https://english.punjabkesari.com/business/banks-pass-on-93-bps-rate-cut-to-borrowers-against-rbis-125-bps-repo-reduction-rbi-bulletin), % | 64.0 to 74.4 | 74.1 | 64.9 | TUNED |
-| [Lowest yearly growth after a 1-point rise](https://mpra.ub.uni-muenchen.de/70631/1/WP09250612FL.pdf), points | -0.40 to -0.35 | -0.45 | -0.45 | TUNED |
+| [Repo cut passed to existing loans in 14 months](https://www.business-standard.com/finance/news/deposit-lending-rates-harden-despite-rbi-s-monetary-policy-rate-pause-126060501291_1.html), % | 64.1 to 78.3 | **62.3** | 77.0 | TEST |
+| [Repo cut passed to new loans](https://english.punjabkesari.com/business/banks-pass-on-93-bps-rate-cut-to-borrowers-against-rbis-125-bps-repo-reduction-rbi-bulletin), % | 64.0 to 74.4 | 74.1 | 65.0 | TUNED |
+| [Lowest yearly growth after a 1-point rise](https://mpra.ub.uni-muenchen.de/70631/1/WP09250612FL.pdf), points | -0.40 to -0.35 | -0.45 | -0.43 | TUNED |
 | [Quarter of lowest growth](https://mpra.ub.uni-muenchen.de/70631/1/WP09250612FL.pdf) | 2.0 to 4.0 | **5.0** | 4.0 | TEST |
-| [Lowest yearly inflation after the same rise](https://mpra.ub.uni-muenchen.de/70631/1/WP09250612FL.pdf), points | -0.25 to -0.15 | -0.30 | -0.18 | TUNED |
+| [Lowest yearly inflation after the same rise](https://mpra.ub.uni-muenchen.de/70631/1/WP09250612FL.pdf), points | -0.25 to -0.15 | -0.30 | -0.21 | TUNED |
 | [Oil 10% dearer: growth in the first year](https://www.fidcindia.org.in/wp-content/uploads/2025/04/RBI-MONETARY-POLICY-REPORT-APRIL-2025.pdf), points | -0.20 to -0.10 | -0.16 | **-0.26** | TEST |
 | [Oil 10% dearer: inflation in the first year](https://www.fidcindia.org.in/wp-content/uploads/2025/04/RBI-MONETARY-POLICY-REPORT-APRIL-2025.pdf), points | 0.20 to 0.40 | **0.12** | 0.29 | TEST |
 | [Rupee 5% weaker: growth in the first year](https://www.fidcindia.org.in/wp-content/uploads/2025/04/RBI-MONETARY-POLICY-REPORT-APRIL-2025.pdf), points | 0.17 to 0.33 | **0.07** | 0.27 | TEST |

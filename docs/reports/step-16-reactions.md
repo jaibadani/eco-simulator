@@ -12,7 +12,7 @@ These are the checks that moved into or out of range. Bold is outside.
 
 | Check | Published range | Step 15 | Now |
 | --- | --- | --- | --- |
-| Repo cut passed to existing loans in 14 months, % | 64.1 to 78.3 | **62.3** | 76.8 |
+| Repo cut passed to existing loans in 14 months, % | 64.1 to 78.3 | **62.3** | 77.0 |
 | Quarter of lowest growth | 2.0 to 4.0 | **5.0** | 4.0 |
 | Oil 10% dearer: growth in the first year, points | -0.20 to -0.10 | -0.16 | **-0.26** |
 | Oil 10% dearer: inflation in the first year, points | 0.20 to 0.40 | **0.12** | 0.29 |
@@ -42,6 +42,12 @@ Two comparisons changed as well, because they did not compare like with like. **
 | A failed monsoon costs 0.34% of farm output per 1% less rain | [ICRIER Working Paper 269](https://icrier.org/pdf/working_paper_269.pdf) |
 
 How strongly prices, wages and investment react was tuned again to the published effects of a rate rise.
+
+### A bug found on the way
+
+Building the website crashed in 1 of 10,824 runs. Some people had home loans below 0% interest. Eco judged a loan's age by the months left on it, so late payers and people with lengthened loans missed the rate rises but still got the cuts. The age is now stored, and two tests cover it. The final scores above were run after the fix. The locked figures were scored before it, but the repo rate never moves in those, and I checked that such runs come out identical.
+
+The website uses another 24 worlds and gets 13 of 21: growth is lowest in quarter 5 there, not 4.
 
 ## The seven checks that still miss
 
