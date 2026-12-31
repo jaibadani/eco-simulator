@@ -11,6 +11,7 @@ The calm world already contains normal trade, paid for by normal flows. This mod
 - **Oil or import prices rise.** Firms pay more to foreigners, pass part of it on in prices, and households can buy less.
 - **Exports fall.** Firms get fewer orders, cut jobs, and incomes fall.
 - **Dollars run short.** The rupee weakens. The reserve bank covers a share from its reserves. A weaker rupee makes imports dearer and, over some months, exports more competitive.
+- **People want more food than usual.** Crops cannot grow overnight, so most of the extra spending makes food dearer (`farm_supply`, step 16).
 - **Rain fails.** Harvests shrink and food gets dearer. Poorer households struggle first, because basic needs cost more. Some farmers lose far more than others.
 - **A pandemic** spreads week by week along the social graph. Ill people cannot work, and fear cuts spending. A lockdown slows it and stops part of work and spending.
 

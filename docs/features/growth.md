@@ -22,12 +22,12 @@ The model counts goods in units that one worker of the first month could make. I
 | --- | --- | --- |
 | `growth` | 5.5% a year | Guess, from GDP growth of 6.5% to 7.7% less about 1% more workers |
 | `public_invest`, `home_build`, `wear` | 4.2%, 10.7% of GDP, 4.9% a year | [MoSPI, 2024-25](https://static.pib.gov.in/WriteReadData/specificdocs/documents/2026/feb/doc2026227806401.pdf); the last two are derived from it |
-| `capital_months`, `markup`, `product_tax` | 26, 1.0, 9% | Tuned to investment by companies, employees' pay and product taxes in the same document |
+| `capital_months`, `markup`, `product_tax` | 24.5, 1.0, 9% | Tuned to investment by companies, employees' pay and product taxes in the same document |
 | `self_share`, `self_pay` | 56%, 0.8 | Jobs survey (PLFS), 2025 |
 | `outside_debt` | 50% of GDP | [RBI, household assets, March 2025](https://www.rbi.org.in/scripts/PublicationsView.aspx?id=23423) |
 | `large_exposure` | 20% | [RBI Large Exposures Framework](https://rbi.org.in/Scripts/NotificationUser.aspx?Id=11573) |
 | `late_home`, `late_personal`, `late_fintech`, `late_cure` | 1.5, 0.5, 4.0, 45% | Tuned to late loans, CRIF and FACE |
-| `transfer`, `transfer_reach` | Rs 4,000 a month, poorest 40% | Guess: subsidies and cash support come to about 4% of GDP |
+| `transfer`, `transfer_reach` | Rs 5,300 a month, poorest 40% | Tuned to a government deficit of 7.4% to 8.1% of GDP (step 16) |
 | `indebted`, `emi_limit`, `personal_term`, `bank_payout` | 42%, 60%, 84 months, 35% | Guesses |
 
 ## Levers
