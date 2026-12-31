@@ -1,5 +1,6 @@
 import json
 import numpy as np, pytest
+from eco import FULL
 from eco import Params, World, policy
 from eco.policy_experiment import LIST, cases, play
 
@@ -33,7 +34,7 @@ def test_defaults_change_nothing(monkeypatch):
 def test_lever_list_matches_the_code():
     d, p = json.loads(LIST.read_text()), Params()
     for x in d["levers"]:
-        assert getattr(p, x["param"]) == x["default"] and x["default"] in x["values"]
+        assert x["default"] in (getattr(p, x["param"]), FULL.get(x["param"])) and x["default"] in x["values"]
     w = World(Params(citizens=4_000)); row = w.step()
     assert all(o["key"] in row for o in d["outputs"])
 

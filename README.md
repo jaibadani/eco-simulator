@@ -28,13 +28,13 @@ Each change is made in a copy of a calm world. Both worlds then live through the
 
 All 28 changes, for three years: [results/full_levers.csv](results/full_levers.csv). The parts are described in [step 14](docs/reports/step-14-full-economy.md), the latest changes in [step 15](docs/reports/step-15-accuracy.md). **Do not trust the size of the basic income effect:** cash support lifts output more in Eco than studies find.
 
-**Treat the ranges as a little too narrow.** The website runs the same changes in other worlds, with fintech lenders switched on. Clear effects agree in direction and rough size, but 86 of 399 matching figures differ by more than both ranges allow, where about 20 would be expected. Small effects can change with the set of worlds.
+**Treat the ranges as a little too narrow.** The website runs the same changes in other worlds, with fintech lenders switched on. Clear effects agree in direction and rough size, but 66 of 420 matching figures differ by more than both ranges allow, where about 20 would be expected. Small effects can change with the set of worlds.
 
 **Does size matter?** Not much. In version 2, one world of 10 million citizens gave 9.8% more households missing an EMI at a 9.5% repo rate. The 24 small worlds ranged from 6.4% to 11.0%. I have not repeated this since growth was added.
 
 ## Does it look like India?
 
-Partly, and better than before. Of 22 checks that were not used for tuning, 10 are inside the published range in 48 worlds. Version 2 gets 8 on the same list, and its average miss was twice as large. [All 39 checks and their sources](docs/features/validation.md).
+Partly, and better than before. Of 22 checks that were not used for tuning, 10 are inside the published range in 48 worlds. Version 2 gets 8 on the same list, and its average miss was twice as large. The website uses another 24 worlds and gets 9. [All 39 checks and their sources](docs/features/validation.md).
 
 | | Eco | Published | Kind |
 | --- | --- | --- | --- |

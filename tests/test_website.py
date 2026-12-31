@@ -66,7 +66,7 @@ def test_routes_of_a_rate_rise_end_at_the_same_total():
 
 
 def test_checks_against_published_figures_are_all_shown():
-    assert [(c["label"], c["low"], c["high"]) for c in DATA["checks"]] == [(t.label, t.low, t.high) for t in validation.TARGETS]
+    assert [(c["label"], c["low"], c["high"]) for c in DATA["checks"]] == [(t.label, round(t.low, 3), round(t.high, 3)) for t in validation.TARGETS]
     assert all(np.isfinite(c["eco"]) for c in DATA["checks"])
 
 

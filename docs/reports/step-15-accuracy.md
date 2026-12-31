@@ -32,6 +32,7 @@ Details and sources: [growth report](../features/growth.md).
 - The original list had 17 real tests. I used 8 of them to build this version, so they count no longer. Of the 9 left, 6 are in range, against 5 in version 2.
 - I added 13 new tests from published studies. 4 of them are in range, against 3 in version 2.
 - One pass is weaker than it looks. I typed in how much households hold in provident funds, insurance and small savings, and most of their net saving follows from that.
+- The website uses another 24 worlds and gets 9 of 22, so one test is borderline.
 - I looked at the tests while working, on other worlds, so they are not completely blind. The final numbers come from 48 worlds I had not used before.
 
 ## What is still wrong
