@@ -64,7 +64,7 @@ class Params:
 
     # --- firms ---
     markup: float = 0.25           # GUESS
-    reprice: float = 0.20          # GUESS: share of firms changing price each month
+    reprice: float = 0.20          # PUBLISHED: share of prices that change in a month, CPI without food and fuel (RBI, April 2024)
     price_reaction: float = 0.05   # GUESS: price cut when unsold stock is double the target
     separation: float = 0.02       # GUESS: jobs that end each month
     stock_months: float = 1.0      # GUESS: target stock, months of sales
@@ -345,3 +345,10 @@ class Params:
     product_tax: float = 0.0       # taxes on goods besides GST: fuel, alcohol, customs, share of final sales
     # --- feature/validation (sources in docs/features/validation.md) ---
     pass_through: float = 1.0      # share of a repo change that reaches the rate on new household loans; PUBLISHED: 0.64 to 0.74
+
+    # --- accuracy, second round (sources in docs/reports/step-16-reactions.md) ---
+    # builders, shops, offices and public services make what is ordered; they cannot sell from a store
+    order_speed: float = 0.2       # share of a change in orders these firms plan for next month; 0.2 = like factories
+    order_restock: float = 12.0    # months in which they work off a queue of orders
+    fuel_reprice: float = 0.2      # share of energy firms changing price each month; 1 = pump prices follow crude at once
+    net_debt_rule: bool = False    # count a firm's cash against its loans before calling it too deep in debt to invest

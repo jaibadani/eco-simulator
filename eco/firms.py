@@ -37,6 +37,7 @@ BUYERS = {
 BASKET = np.array([0.212, 0.168, 0.043, 0.051, 0.006, 0.169, 0.161, 0.190])            # households
 FOOD = np.array([0.5, 0.5, 0, 0, 0, 0, 0, 0])
 OTHER = BASKET * (FOOD == 0); OTHER = OTHER / OTHER.sum()
+TO_ORDER = np.array([0, 0, 0, 0, 1, 1, 1, 1], bool)      # sectors whose output cannot be stored
 CRITICAL = USE >= 0.02                  # GUESS: inputs too small to matter never stop production
 
 
@@ -132,8 +133,18 @@ class Chain:
 
     def wanted(self, w, capital):
         """Capital goes with value added, not gross sales. Firms deep in debt stop investing."""
-        free = w.f_loan < 0.6 * self.credit_limit(w)
-        return capital * self.need() * free
+        debt = w.f_loan - (w.f_dep if w.p.net_debt_rule else 0)
+        free = debt < 0.6 * self.credit_limit(w)
+        want = capital * self.need()
+        if not w.p.net_debt_rule: return want * free
+        return np.where(free, want, np.minimum(want, w.capital))    # in deep debt: replace what wears out, no more
+
+    def reprice(self, w):
+        return np.where(self.sector == 2, max(w.p.fuel_reprice, w.p.reprice), w.p.reprice)
+
+    def follow(self, w):
+        """How fast each firm's plans follow its orders."""
+        return np.where(TO_ORDER[self.sector], w.p.order_speed, 0.2)
 
     def need(self): return LABOUR[self.sector] * self.alive
 
@@ -154,7 +165,8 @@ class Chain:
     def plan(self, w, want):
         """Turn wanted units into wanted labour. Finished stock is rebuilt slowly, or small swings in demand
         would grow at every step back along the chain."""
-        want = np.maximum(w.sales + (w.p.stock_months * w.sales - w.stock) / w.p.restock_months, 0)
+        months = np.where(TO_ORDER[self.sector], min(w.p.order_restock, w.p.restock_months), w.p.restock_months)
+        want = np.maximum(w.sales + (w.p.stock_months * w.sales - w.stock) / months, 0)
         self.plan_units = want * self.alive
         return self.limits(w, want) * self.labour(w)
 

@@ -48,6 +48,8 @@ def near(x): return round(x * 0.9, 4), round(x * 1.1, 4)
 # several, otherwise 10% either side of the one figure.
 MPR = "https://www.fidcindia.org.in/wp-content/uploads/2025/04/RBI-MONETARY-POLICY-REPORT-APRIL-2025.pdf"
 NIPFP = "https://nipfp.org.in/media/documents/WP_2013_125.pdf"
+MULT = "https://rbi.org.in/scripts/PublicationsView.aspx?Id=15369"
+NBFC = "https://thehindubusinessline.com/money-and-banking/rbi-flags-cyber-risks-as-banks-and-nbfcs-grow-more-interconnected/article71867362.ece"
 NAS = "https://static.pib.gov.in/WriteReadData/specificdocs/documents/2026/feb/doc2026227806401.pdf"
 DEBT = "https://www.rbi.org.in/Scripts/PublicationsView.aspx?id=24065"
 CONSUMER = "https://www.mospi.gov.in/sites/default/files/press_release/HCES_Press_Note_2023-24_27122024_rev.pdf"
@@ -64,7 +66,7 @@ TARGETS = [
     Target("capital", "Bank capital ratio", "%", *near(17.7), "INPUT", BANKING, "March 2026"),
     Target("self_employed", "Self-employed, share of workers", "%", *near(56.2), "INPUT", PLFS_YEAR, "2025; a fixed 50% draw in world.py"),
     Target("loan_rate", "Average rate on existing bank loans", "%", *near(9.06), "TUNED", RATES, "October 2026, repo rate 5.5%"),
-    Target("bank_loans", "Bank loans, share of GDP", "%", *near(63.7), "TEST", BANKING, "Rs 220.7 lakh crore over GDP of Rs 346.36 lakh crore"),
+    Target("bank_loans", "Loans by banks and non-bank lenders, share of GDP", "%", *near(74.2), "TEST", NBFC, "Eco has one kind of big lender, so this adds non-bank lenders (16.5) to banks (63.7) and takes out what banks lend them (6.0). Step 15 compared with banks alone"),
     Target("bank_deposits", "Bank deposits, share of GDP", "%", *near(77.6), "TEST", BANKING, "Rs 268.8 lakh crore over the same GDP"),
     Target("consumption", "Household spending, share of GDP", "%", *near(56.7), "TUNED", GDP, "2025-26"),
     Target("public", "Government spending, share of GDP", "%", *near(10.7), "INPUT", GDP, "2025-26 government consumption; Eco's dial also covers public works"),
@@ -85,13 +87,13 @@ TARGETS = [
     Target("shock_growth_when", "Quarter of lowest growth", "", 2, 4, "TEST", KAPUR),
     Target("shock_inflation", "Lowest yearly inflation after the same rise", "points", -0.25, -0.15, "TUNED", KAPUR, "the RBI's 2023 model gives -0.20 for consumer prices: " + QPM),
     Target("oil_growth", "Oil 10% dearer: growth in the first year", "points", *third(-0.15), "TEST", MPR),
-    Target("oil_inflation", "Oil 10% dearer: inflation in the first year", "points", *third(0.30), "TEST", MPR),
+    Target("oil_inflation", "Oil 10% dearer: inflation in the first year", "points", *third(0.30), "TEST", MPR, "with petrol and diesel following crude in full, as the RBI assumes; step 15 left 30% out"),
     Target("rupee_growth", "Rupee 5% weaker: growth in the first year", "points", *third(0.25), "TEST", MPR),
     Target("rupee_inflation", "Rupee 5% weaker: inflation in the first year", "points", *third(0.35), "TEST", MPR),
     Target("world_growth", "World growth 1 point lower: growth in the first year", "points", *third(-0.30), "TEST", MPR),
     Target("world_inflation", "World growth 1 point lower: inflation in the first year", "points", *third(-0.15), "TEST", MPR),
-    Target("multiplier_works", "Output per rupee of public building, first year", "rupees", *third(2.45), "TEST", NIPFP),
-    Target("multiplier_services", "Output per rupee of other public spending, first year", "rupees", *third(0.99), "TEST", NIPFP),
+    Target("multiplier_works", "Output per rupee of public building, first year", "rupees", *third(2.45), "TEST", NIPFP, "an RBI study finds 1.29: " + MULT),
+    Target("multiplier_services", "Output per rupee of other public spending, first year", "rupees", *third(0.99), "TEST", NIPFP, "the RBI study finds 0.37 for all day-to-day spending"),
     Target("multiplier_transfers", "Output per rupee paid to households, first year", "rupees", *third(0.98), "TEST", NIPFP),
     Target("wages", "Employees' pay, share of GDP", "%", *near(33.2), "TUNED", NAS, "2024-25; sets the markup"),
     Target("gov_debt", "Government debt, share of GDP", "%", *near(81.85), "TEST", DEBT, "centre and states, 2025-26 budget estimates"),
@@ -207,8 +209,9 @@ def cut_facts(base):
                 cut_new_loans=100 * (new - new_loan_rates(w)).mean() / 0.0125)
 
 
+# The RBI's oil figure assumes that petrol and diesel follow crude in full, so the check does too.
 RESPONSES = {                                                # name: lever changes, size against the published shock, sign kept
-    "oil": (dict(oil_price=0.3), 3), "rupee": (dict(rupee_shock=0.10), 2), "world": (dict(world_demand=-0.05), 5)}
+    "oil": (dict(oil_price=0.3, oil_pass=1.0, fuel_reprice=1.0), 3), "rupee": (dict(rupee_shock=0.10), 2), "world": (dict(world_demand=-0.05), 5)}
 
 
 def respond(base):

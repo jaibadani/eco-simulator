@@ -496,7 +496,7 @@ class World:
         self._last_other = earned.copy()
         policy.gst_by_item(self, spend, plain, got)  # hook: policy
         if p.finance: finance.payment_costs(self, got + informal, revenue * (1 - self.chain.sold / max(revenue.sum(), 1)) if self.chain else revenue)       # hook: finance
-        self.sales += 0.2 * (orders - self.sales)
+        self.sales += (self.chain.follow(self) if self.chain else 0.2) * (orders - self.sales)  # hook: firms
         self.sales_slow += (orders - self.sales_slow) / 36  # firms invest for the long run
 
         # 6b. firms: interest, repayment, profit tax, dividends
@@ -520,7 +520,7 @@ class World:
         self.pay_f(-dividend)
         top_up = np.maximum(3 * bill - self.f_loan, 0) / 48 * supply[self.f_bank]
         self.f_loan += top_up; self.f_dep += top_up         # keeps working-capital debt in line
-        change = u_price < p.reprice
+        change = u_price < (self.chain.reprice(self) if self.chain else p.reprice)  # hook: firms
         gap = np.clip(self.stock / np.maximum(p.stock_months * self.sales, 1), 0.5, 1.5) - 1
         ask = self.chain.asking(self, gap) if self.chain else self.wage_index * (1 + p.markup + p.markup_shift) * (1 - p.price_reaction * gap)  # hook: firms
         self.price[change] = ask[change]

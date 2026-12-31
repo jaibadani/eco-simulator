@@ -37,7 +37,12 @@ FULL = dict(people=True, open_economy=True, sectors=True, finance=True,
             indebted=0.42,          # GUESS: 22% to 35% in 2018, when household debt was a third smaller against GDP
             emi_limit=0.60, personal_term=84,      # GUESS: vehicle, gold, study and farm loans count as personal
             late_home=1.5, late_personal=0.5, late_fintech=4.0,    # TUNED to loans late 31 to 90 days (CRIF) and app loans late 90 to 180 days (FACE)
-            invest_reaction=0.2,    # TUNED to growth after a rate rise (Kapur and Behera)
+            # how fast and how far people and firms react (docs/reports/step-16-reactions.md)
+            order_speed=0.6, order_restock=3.0,    # GUESS: builders and services work off new orders in about a quarter
+            net_debt_rule=True,     # firms count their cash against their loans before they stop investing
+            export_elasticity=0.9,  # PUBLISHED: IMF Working Paper 15/161, 45 Indian industries
+            mpc_poor=0.90,          # PUBLISHED: spent from each rupee of a monthly cash transfer, EAC-PM July 2026
+            invest_reaction=0.05,   # TUNED to growth after a rate rise (Kapur and Behera)
             late_cure=0.45)         # TUNED: personal loans late 31 to 90 days against 91 to 180 days, CRIF
 
 
