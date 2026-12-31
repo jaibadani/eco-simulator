@@ -352,3 +352,4 @@ class Params:
     order_restock: float = 12.0    # months in which they work off a queue of orders
     fuel_reprice: float = 0.2      # share of energy firms changing price each month; 1 = pump prices follow crude at once
     net_debt_rule: bool = False    # count a firm's cash against its loans before calling it too deep in debt to invest
+    personal_floating: float = 0.0 # other household loans whose rate follows the repo rate

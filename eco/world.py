@@ -106,6 +106,7 @@ class World:
         self.home_usual = self.home_mult                    # loan for a usual home, months of income; does not move  # hook: growth
         self.pers *= self.pers_mult / 12
         self.floating = g.random(H) < p.floating_share
+        self.pers_floating = np.random.default_rng([p.seed, 999, 7]).random(H) < p.personal_floating
         self.home_rate = np.full(H, p.repo + p.home_margin)
         self.pers_rate = np.full(H, p.repo + p.personal_margin)
         self.home_miss = np.zeros(H, int); self.pers_miss = np.zeros(H, int)
@@ -276,7 +277,11 @@ class World:
         old = p.repo
         old_rate = self.home_rate  # hook: households
         if "emi" in channels:
-            self.home_rate = np.where(self.floating, late + p.home_margin, self.home_rate)
+            if p.personal_floating:                         # a floating loan keeps the margin it was made with
+                move = late - self.repo_path[max(len(self.repo_path) - 2 - p.rate_lag, 0)]
+                self.home_rate = self.home_rate + move * (self.floating & (self.home_n <= p.home_term - p.rate_lag))
+                self.pers_rate = self.pers_rate + move * (self.pers_floating & (self.pers_n <= p.personal_term - p.rate_lag))
+            else: self.home_rate = np.where(self.floating, late + p.home_margin, self.home_rate)
         firm_rate = (late if "firms" in channels else old) + p.firm_margin
         lend_repo = repo if "credit" in channels else old
         if p.pass_through != 1: lend_repo = old + p.pass_through * (lend_repo - old)  # hook: validation

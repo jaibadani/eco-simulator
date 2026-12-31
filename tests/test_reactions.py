@@ -1,0 +1,77 @@
+"""The mechanisms added in step 16. Each test compares a world with its twin."""
+import numpy as np
+import pytest
+from eco import full_world
+from eco import firms
+
+
+@pytest.fixture(scope="module")
+def base(): return full_world(citizens=20_000, seed=5)
+
+
+def run(w, months=12, repo=None, **levers):
+    w = w.branch()
+    for k, v in levers.items(): setattr(w.p, k, v)
+    return w, [w.step(repo) for _ in range(months)]
+
+
+def mean(rows, k): return np.mean([r[k] for r in rows])
+
+
+def test_books_balance(base):
+    for levers in ({}, dict(public_works=0.02), dict(oil_price=0.5, oil_pass=1.0, fuel_reprice=1.0)):
+        assert max(r["audit_error"] for r in run(base, 6, **levers)[1]) < 1e-6
+
+
+def test_only_sectors_that_cannot_store_follow_orders_faster(base):
+    speed = base.chain.follow(base)
+    stored = np.isin(base.f_sector, [0, 1, 2, 3])
+    assert np.allclose(speed[stored], 0.2) and np.allclose(speed[~stored], base.p.order_speed)
+
+
+def test_public_building_reaches_output_sooner_with_quick_builders(base):
+    def gain(**k):
+        return mean(run(base, 6, public_works=0.03, **k)[1], "output_construction") / mean(run(base, 6, **k)[1], "output_construction")
+    assert gain() > gain(order_speed=0.2, order_restock=12.0)
+
+
+def test_firms_in_deep_debt_keep_their_machines_but_do_not_expand(base):
+    w = base.branch()
+    w.f_dep[:] = 0; w.f_loan[:] = 10 * w.chain.credit_limit(w) + 1
+    ask = w.chain.wanted(w, 100 * w.capital + 1)
+    assert np.allclose(ask, np.minimum((100 * w.capital + 1) * w.chain.need(), w.capital))
+
+
+def test_cash_counts_against_loans(base):
+    w = base.branch()
+    limit = w.chain.credit_limit(w)
+    w.f_loan = limit * 0.8; w.f_dep = limit * 0.5
+    big = 100 * w.capital + 1
+    assert np.allclose(w.chain.wanted(w, big), big * w.chain.need())
+    w.p.net_debt_rule = False
+    assert not np.any(w.chain.wanted(w, big))
+
+
+def test_fuel_prices_follow_crude_at_once_when_asked(base):
+    price = lambda **k: run(base, 2, oil_price=0.5, oil_pass=1.0, **k)[1][-1]["price_energy"]
+    assert price(fuel_reprice=1.0) > price(fuel_reprice=0.2)
+
+
+def test_floating_loans_move_with_the_repo_rate_and_keep_their_margin(base):
+    lag = base.p.rate_lag
+    r0 = base.p.repo
+    w = base.branch(); home, pers = w.home_rate.copy(), w.pers_rate.copy()
+    old = (w.pers > 0) & (w.pers_n < w.p.personal_term - lag - 3) & (w.pers_n > lag + 3)
+    n = w.pers_n.copy()
+    for _ in range(lag + 1): w.step(r0 - 0.01)
+    same = old & (w.pers_n < n)                              # the same loan, still being repaid
+    move = w.pers_rate - pers
+    assert np.allclose(move[same & w.pers_floating], -0.01) and np.allclose(move[same & ~w.pers_floating], 0)
+
+
+def test_new_loans_are_not_cut_twice(base):
+    w, r0 = base.branch(), base.p.repo
+    for _ in range(12): w.step(r0 - 0.01)
+    new = (w.pers > 0) & (w.pers_n > w.p.personal_term - 6) & (w.barred == 0) & (w.pers_miss == 0)
+    want = r0 - 0.01 * w.p.pass_through + w.p.personal_margin
+    assert new.any() and np.allclose(w.pers_rate[new], want)

@@ -15,7 +15,7 @@ MONTHS = 480                    # calm months before a world is used; 240 leaves
 AGEING = 72                     # people age in the last 72 of them, so the calm world fits a growing workforce
 FULL = dict(people=True, open_economy=True, sectors=True, finance=True,
             pass_through=0.65, personal_margin=0.05, floating_share=0.8,
-            personal_holders=0.22, home_holders=0.10, wage_slope=0.7,
+            personal_holders=0.22, home_holders=0.10, wage_slope=1.0,
             spare_capacity=0.35,    # PUBLISHED: factories used about 74% of capacity on average, RBI OBICUS survey
             # growth and who spends (eco/growth.py)
             growth=0.055,           # GUESS: real GDP grew 6.5% to 7.7% a year lately, the workforce about 1%
@@ -23,7 +23,7 @@ FULL = dict(people=True, open_economy=True, sectors=True, finance=True,
             public_invest=0.042,    # PUBLISHED: general government, 2024-25 (MoSPI)
             home_build=0.107,       # PUBLISHED: 13.7% of GDP for all household building and tools, less about 3% paid with loans
             wear=0.049,             # derived: 13.4% of GDP wears out a year (PUBLISHED), over the capital that 31% investment and growth imply
-            capital_months=26.0,    # TUNED to 13.2% of GDP invested by companies, private and public (PUBLISHED)
+            capital_months=24.5,    # TUNED to 13.2% of GDP invested by companies, private and public (PUBLISHED)
             markup=1.0,             # TUNED to employees' 33.2% of GDP (PUBLISHED); covers machines, taxes and interest too
             product_tax=0.09,       # TUNED: taxes on goods come to 9.1% of GDP (PUBLISHED), GST on households' shopping is part of it
             self_share=0.56,        # PUBLISHED: PLFS 2025
@@ -36,12 +36,14 @@ FULL = dict(people=True, open_economy=True, sectors=True, finance=True,
             debt_to_gdp=0.455,      # PUBLISHED
             indebted=0.42,          # GUESS: 22% to 35% in 2018, when household debt was a third smaller against GDP
             emi_limit=0.60, personal_term=84,      # GUESS: vehicle, gold, study and farm loans count as personal
-            late_home=1.5, late_personal=0.5, late_fintech=4.0,    # TUNED to loans late 31 to 90 days (CRIF) and app loans late 90 to 180 days (FACE)
+            late_home=1.5, late_personal=0.42, late_fintech=4.0,    # TUNED to loans late 31 to 90 days (CRIF) and app loans late 90 to 180 days (FACE)
             # how fast and how far people and firms react (docs/reports/step-16-reactions.md)
             order_speed=0.6, order_restock=3.0,    # GUESS: builders and services work off new orders in about a quarter
             net_debt_rule=True,     # firms count their cash against their loans before they stop investing
             export_elasticity=0.9,  # PUBLISHED: IMF Working Paper 15/161, 45 Indian industries
+            personal_floating=0.57, # derived from PUBLISHED: 65.1% of retail loans float (RBI, June 2025), and floating_share of home loans
             mpc_poor=0.90,          # PUBLISHED: spent from each rupee of a monthly cash transfer, EAC-PM July 2026
+            price_reaction=0.15,    # TUNED with wage_slope to inflation after a rate rise (Kapur and Behera)
             invest_reaction=0.05,   # TUNED to growth after a rate rise (Kapur and Behera)
             late_cure=0.45)         # TUNED: personal loans late 31 to 90 days against 91 to 180 days, CRIF
 
