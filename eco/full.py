@@ -31,7 +31,7 @@ FULL = dict(people=True, open_economy=True, sectors=True, finance=True,
             outside_debt=0.5,       # PUBLISHED: insurance, provident and pension funds, small savings, part of mutual funds, March 2025
             transfer=5300.0, transfer_reach=0.4,   # TUNED to a deficit of 7.4% to 8.1% of GDP (PUBLISHED); comes to 4.3% of GDP
             large_exposure=0.20,    # PUBLISHED: RBI Large Exposures Framework, 20% of a bank's core capital
-            bank_payout=0.35,       # GUESS: banks keep about two thirds of profit to grow
+            bank_payout=0.30,       # GUESS: banks keep about 70% of profit to grow
             # loans
             debt_to_gdp=0.455,      # PUBLISHED
             indebted=0.42,          # GUESS: 22% to 35% in 2018, when household debt was a third smaller against GDP

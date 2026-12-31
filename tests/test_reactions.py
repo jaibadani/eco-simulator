@@ -75,3 +75,30 @@ def test_new_loans_are_not_cut_twice(base):
     new = (w.pers > 0) & (w.pers_n > w.p.personal_term - 6) & (w.barred == 0) & (w.pers_miss == 0)
     want = r0 - 0.01 * w.p.pass_through + w.p.personal_margin
     assert new.any() and np.allclose(w.pers_rate[new], want)
+
+
+# ------------------------------------------------------------- round two
+def test_savers_cost_banks_more_and_banks_pay_tax(base):
+    assert run(base, 6)[0].equity.sum() < run(base, 6, deposit_extra=0.0)[0].equity.sum()
+    assert mean(run(base, 6)[1], "gov_profit_tax") > mean(run(base, 6, bank_tax=0.0)[1], "gov_profit_tax")
+
+
+def test_income_tax_falls_on_the_better_paid(base):
+    from eco.policy import income_tax
+    w = base.branch(); w.step()
+    on = w.job >= 0
+    pay = np.bincount(w.w_house[on], w.skill[on] * w.wage_index, w.H)
+    rate = income_tax(w, w.p.income_tax * pay, pay, on) / np.maximum(pay, 1)
+    order = np.argsort(pay); n = (pay > 0).sum()
+    ranked = rate[order][-n:]
+    assert ranked[: n // 5].mean() < 0.005 < 0.05 < ranked[-n // 10:].mean()
+
+
+def test_worn_out_machines_lower_the_tax_bill(base):
+    assert mean(run(base, 6)[1], "gov_profit_tax") < mean(run(base, 6, tax_wear=False)[1], "gov_profit_tax")
+
+
+def test_graduates_wait_longer_for_a_first_job(base):
+    assert base.fresh.max() == 2 and not base.fresh[base.job >= 0].any()
+    slow, even = (mean(run(base, 24, first_job=f)[1], "jobless_youth") for f in (0.01, 1.0))
+    assert slow > even

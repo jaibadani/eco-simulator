@@ -1,7 +1,8 @@
 """Published figures set aside before the model was changed, to score Eco once at the end.
 
-Chosen and committed before the work of step 16 began. No setting may be changed because of a result here:
-once these figures have guided a change they stop being evidence.
+Chosen and committed before the work of step 16 began, and scored once (results/locked.csv, 1 of 11 in range).
+They then guided round two, so they are ordinary checks now: three were tuned to and are marked TUNED, and none is
+fresh any more. The fresh ones are in eco/locked2.py.
 
     python -m eco.locked --check                          # does every figure get measured? prints no values
     python -m eco.locked --seeds 48 --first-seed 3000 --out results/locked.csv
@@ -24,13 +25,13 @@ DROUGHT = "https://epw.in/author/siddhartha-gadgil"
 LOCKED = [
     Target("taxes", "Tax receipts, share of GDP", "%", *near(19.4), "TEST", RBI, "centre and states; 19.1 in 2024-25, 19.7 budgeted for 2025-26"),
     Target("interest", "Government interest payments, share of GDP", "%", *near(5.35), "TEST", RBI, "5.3 in 2024-25, 5.4 budgeted for 2025-26"),
-    Target("deficit", "Government deficit, share of GDP", "%", 7.4, 8.1, "TEST", RBI, "2025-26 budget and 2024-25"),
+    Target("deficit", "Government deficit, share of GDP", "%", 7.4, 8.1, "TUNED", RBI, "2025-26 budget and 2024-25"),
     Target("bank_roa", "Bank profit, share of assets", "%", *near(1.4), "TEST", PROFIT, "2025-26"),
     Target("bank_roe", "Bank profit, share of capital", "%", *near(13.2), "TEST", PROFIT, "2025-26"),
     Target("bank_margin", "Bank interest margin, share of assets", "%", 2.9, 3.1, "TEST", MARGIN, "2025-26 and the year before"),
     Target("wealth_top", "Assets held by the richest tenth of households", "%", 50.8, 55.7, "TEST", WEALTH, "rural and urban, 2019 survey, so old"),
-    Target("jobless_youth", "Unemployment, ages 15 to 29", "%", 9.9, 15.0, "TEST", PLFS, "2025, yearly and weekly measure"),
-    Target("jobless_graduate", "Unemployment, graduates", "%", *near(11.2), "TEST", PLFS, "2025, yearly measure"),
+    Target("jobless_youth", "Unemployment, ages 15 to 29", "%", 9.9, 15.0, "TUNED", PLFS, "2025, yearly and weekly measure"),
+    Target("jobless_graduate", "Unemployment, graduates", "%", *near(11.2), "TUNED", PLFS, "2025, yearly measure"),
     Target("multiplier_tax", "Output per rupee of extra income tax, first year", "rupees", *third(-1.0), "TEST", NIPFP),
     Target("drought", "Severe drought (rain 20% short): output in the first year", "%", -5.0, -2.0, "TEST", DROUGHT, "range over 1951 to 2003; farming was a larger share then"),
 ]
@@ -51,7 +52,7 @@ def bank_facts(base, months=24):
         for _ in range(months):
             r = w.step()
             assets.append((w.deposits() + w.equity + w.advance).sum()); equity.append(w.equity.sum())
-            net.append(loan_rate(w) * w.loans().sum() + r["bond_rate"] * w.bond.sum() - (w.p.deposit_share * r["repo"] + w.p.deposit_extra) * w.dep.sum())
+            net.append(loan_rate(w) * w.loans().sum() + r["bond_rate"] * w.bond.sum() - (w.p.deposit_share * r["repo"] + getattr(w.p, "deposit_extra", 0)) * w.dep.sum())
     finally: finance.bank_payout = pay
     year = 12 / months * np.sum(profit)
     return dict(bank_roa=100 * year / np.mean(assets), bank_roe=100 * year / np.mean(equity), bank_margin=100 * np.mean(net) / np.mean(assets))

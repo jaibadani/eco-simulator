@@ -7,13 +7,8 @@
    "group": "Taxes",
    "unit": "%",
    "scale": 100,
-   "default": 0.05,
-   "values": [
-    0,
-    0.05,
-    0.1,
-    0.15
-   ],
+   "default": 0.085,
+   "values": [0, 0.05, 0.085, 0.12, 0.15],
    "explain": "Average tax taken from pay. A higher rate leaves households less to spend, which costs firms sales and then jobs.",
    "source": "guess"
   },
@@ -23,7 +18,7 @@
    "group": "Taxes",
    "unit": "%",
    "scale": 100,
-   "default": 0.0,
+   "default": 1.0,
    "values": [
     0.0,
     0.5,
@@ -113,12 +108,8 @@
    "group": "Taxes",
    "unit": "%",
    "scale": 100,
-   "default": 0.0,
-   "values": [
-    0.0,
-    0.1,
-    0.3
-   ],
+   "default": 0.13,
+   "values": [0.0, 0.13, 0.3],
    "explain": "Tax on what firms and banks pay their owners, who are the richest tenth of households.",
    "source": "guess"
   },
@@ -175,13 +166,8 @@
    "group": "Government spending and welfare",
    "unit": "Rs a month",
    "scale": 1,
-   "default": 4000.0,
-   "values": [
-    0.0,
-    2000.0,
-    4000.0,
-    6000.0
-   ],
+   "default": 5300.0,
+   "values": [0.0, 2500.0, 5300.0, 8000.0],
    "explain": "Paid each month to every household in the poorest 40%, rising with wages. It stands for India's food, farm, fuel and cash support together.",
    "source": "guess"
   },
@@ -317,12 +303,8 @@
    "group": "Government debt",
    "unit": "points",
    "scale": 100,
-   "default": 0.007,
-   "values": [
-    0.0,
-    0.007,
-    0.02
-   ],
+   "default": 0.014,
+   "values": [0.0, 0.007, 0.014, 0.021],
    "explain": "A higher margin costs the government more interest and pays banks more.",
    "source": "guess"
   },

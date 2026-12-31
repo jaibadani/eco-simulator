@@ -100,7 +100,7 @@ TARGETS = [
     Target("firm_saving", "Saving by companies, share of GDP", "%", *near(10.1), "TEST", NAS, "2024-25, non-financial companies"),
     Target("home_saving", "All saving by households, share of GDP", "%", *near(21.7), "TEST", NAS, "2024-25, money and buildings"),
     Target("spending_gini", "Inequality of household spending per person (Gini, 0 to 100)", "", 23.7, 31.4, "TEST", CONSUMER, "rural 2023-24 to urban 2022-23; all India is not given"),
-    Target("shock_inflation_when", "Quarter of lowest inflation", "", 5, 6, "TEST", KAPUR),
+    Target("shock_inflation_when", "Quarter of lowest inflation", "", 5, 6, "TUNED", KAPUR),
 ]
 
 # The published shock lasts one quarter, but the rate then follows the study's policy rule, back to normal
