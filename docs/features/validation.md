@@ -38,9 +38,9 @@ Bold is outside the range by more than the margin of error. Now: 48 worlds from 
 | [Rupee 5% weaker: inflation in the first year](https://www.fidcindia.org.in/wp-content/uploads/2025/04/RBI-MONETARY-POLICY-REPORT-APRIL-2025.pdf), points | 0.23 to 0.47 | 0.32 | 0.24 | TEST |
 | [World growth 1 point lower: growth in the first year](https://www.fidcindia.org.in/wp-content/uploads/2025/04/RBI-MONETARY-POLICY-REPORT-APRIL-2025.pdf), points | -0.40 to -0.20 | -0.20 | -0.23 | TEST |
 | [World growth 1 point lower: inflation in the first year](https://www.fidcindia.org.in/wp-content/uploads/2025/04/RBI-MONETARY-POLICY-REPORT-APRIL-2025.pdf), points | -0.20 to -0.10 | -0.09 | **-0.05** | TEST |
-| [Output per rupee of public building, first year](https://nipfp.org.in/publications/working-papers/1685), rupees | 1.63 to 3.3 | **0.11** | **0.49** | TEST |
-| [Output per rupee of other public spending, first year](https://nipfp.org.in/publications/working-papers/1685), rupees | 0.66 to 1.32 | **0.04** | 0.76 | TEST |
-| [Output per rupee paid to households, first year](https://nipfp.org.in/publications/working-papers/1685), rupees | 0.65 to 1.31 | 1.23 | **1.40** | TEST |
+| [Output per rupee of public building, first year](https://nipfp.org.in/media/documents/WP_2013_125.pdf), rupees | 1.63 to 3.3 | **0.11** | **0.49** | TEST |
+| [Output per rupee of other public spending, first year](https://nipfp.org.in/media/documents/WP_2013_125.pdf), rupees | 0.66 to 1.32 | **0.04** | 0.76 | TEST |
+| [Output per rupee paid to households, first year](https://nipfp.org.in/media/documents/WP_2013_125.pdf), rupees | 0.65 to 1.31 | 1.23 | **1.40** | TEST |
 | [Employees' pay, share of GDP](https://static.pib.gov.in/WriteReadData/specificdocs/documents/2026/feb/doc2026227806401.pdf), % | 29.9 to 36.5 | 35.6 | 34.4 | TUNED |
 | [Government debt, share of GDP](https://www.rbi.org.in/Scripts/PublicationsView.aspx?id=24065), % | 73.7 to 90.0 | **29.8** | **62.9** | TEST |
 | [Saving by companies, share of GDP](https://static.pib.gov.in/WriteReadData/specificdocs/documents/2026/feb/doc2026227806401.pdf), % | 9.1 to 11.1 | **2.29** | **12.8** | TEST |
@@ -50,7 +50,7 @@ Bold is outside the range by more than the margin of error. Now: 48 worlds from 
 
 These rows were TEST in version 2 and are not any more, because this version uses them: household spending, government spending, investment, late home, personal and fintech loans, repo cut passed to new loans, and growth after a rate rise.
 
-**Doubts.** The effects of public money come from one [NIPFP paper](https://nipfp.org.in/publications/working-papers/1685). The oil, rupee and world growth effects are the RBI's own scenarios, from its April 2025 report. Household surveys miss the richest homes, so the published spending inequality is probably too low.
+**Doubts.** The effects of public money come from one [NIPFP paper](https://nipfp.org.in/media/documents/WP_2013_125.pdf). The oil, rupee and world growth effects are the RBI's own scenarios, from its April 2025 report. Household surveys miss the richest homes, so the published spending inequality is probably too low.
 
 ---
 

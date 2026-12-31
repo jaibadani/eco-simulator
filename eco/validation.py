@@ -47,7 +47,7 @@ def near(x): return round(x * 0.9, 4), round(x * 1.1, 4)
 # Ranges come from the published figures, not from Eco's: the spread between them where there are
 # several, otherwise 10% either side of the one figure.
 MPR = "https://www.fidcindia.org.in/wp-content/uploads/2025/04/RBI-MONETARY-POLICY-REPORT-APRIL-2025.pdf"
-NIPFP = "https://nipfp.org.in/publications/working-papers/1685"
+NIPFP = "https://nipfp.org.in/media/documents/WP_2013_125.pdf"
 NAS = "https://static.pib.gov.in/WriteReadData/specificdocs/documents/2026/feb/doc2026227806401.pdf"
 DEBT = "https://www.rbi.org.in/Scripts/PublicationsView.aspx?id=24065"
 CONSUMER = "https://www.mospi.gov.in/sites/default/files/press_release/HCES_Press_Note_2023-24_27122024_rev.pdf"
@@ -266,7 +266,7 @@ def judge(value, margin, low, high):
     return "too low" if value < low else "too high"
 
 
-def summarise(done):
+def summarise(done, targets=None):
     """Mean and 95% margin per target. Rate-rise peaks are read from the average curve, because the
     lowest point of each noisy run would exaggerate the effect."""
     errors = [e for d in done for e in d[2]]
@@ -278,7 +278,7 @@ def summarise(done):
             mean, m = curves[:, i].mean(0), margin(curves[:, i]); q = int(np.argmin(mean[:8]))
             found[name], found[name + "_when"] = (mean[q], float(m[q])), (q + 1, 0.0)
     rows = []
-    for t in TARGETS:
+    for t in targets or TARGETS:
         x = np.array([d[0][t.key] for d in done if t.key in d[0]])
         value, m = found.get(t.key) or ((x.mean(), float(margin(x))) if len(x) else (np.nan, np.nan))
         rows.append(dict(key=t.key, label=t.label, unit=t.unit, eco=value, margin=m, low=t.low, high=t.high,
