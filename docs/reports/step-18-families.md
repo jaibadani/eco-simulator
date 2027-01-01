@@ -35,6 +35,24 @@ That survey also finds fewer families living partly on remittances (about 2.1%, 
 
 Loans are more realistic but the total is not better. Using them would mean tuning unemployment and the rate effect again.
 
+## A last try: family money at the survey's own size
+
+PRICE finds 2.1% of families living partly on remittances, 0.9% of all income. With that, 14 small loans, and richer homes saving more (4 worlds each):
+
+| Saving tilt | Richest fifth saves (36.6% to 47%) | Middle 60% save (17.6%) | Spending inequality | Income inequality, family money counted | Output per rupee of public building (at least 1.63) |
+|---|---|---|---|---|---|
+| 0.5 | 37.4% | 15.5% | 34.0 | 39.7 | 1.64 |
+| 0.9 | 39.9% | 12.4% | 32.8 | 39.8 | 1.63, just out |
+| 1.3 | 41.8% | 10.3% | 32.2 | 39.9 | 1.60, out |
+
+Income now holds, but spending inequality never gets to 31.4, and public building and the middle's saving get worse.
+
+## Why it stops there
+
+Take the PRICE survey's 2022-23 incomes (inequality 41.0) and savings (middle 60%: 17.6%, richest fifth: 36.6%), and let everyone with the same income spend exactly the same. Spending inequality is then already about 32.4, above the official limit, and real differences between families only add to it. Only if the richest fifth saves much more, such as the 47% of 2016, does room appear. This is an estimate: it assumes incomes follow a lognormal curve.
+
+So the two surveys do not fit together for the same year. A model that matches the published incomes and savings should be expected to miss the official spending figure. I see no further mechanism worth trying against it.
+
 ## Two surveys disagree
 
 | All India unless stated | Income inequality | Spending inequality |
