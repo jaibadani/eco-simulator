@@ -18,7 +18,7 @@ import numpy as np
 from . import validation
 from .finance import crash_homes, crash_shares, hit_bank
 from .full import AGEING, FULL, MONTHS as CALM, full_params, full_world
-from .growth import trend_now
+from .growth import firm_base, trend_now
 from .params import Params
 from .world import ALL
 
@@ -132,7 +132,7 @@ def month(w, repo, channels=ALL):
                flow_public=row["public"] * row["gdp"] / level, flow_shopping=row["spending"],
                flow_sales_tax=p.sales_tax * max(row["spending"] - informal / level, 0),
                flow_loans=row["new_loans"], flow_emi=(w.last_due * ~w.last_missed).sum() / level,
-               flow_firm_interest=w.f_loan.sum() * (late + p.firm_margin) / 12 / level)
+               flow_firm_interest=w.f_loan.sum() * (firm_base(p, late) + p.firm_margin) / 12 / level)
     # if the government feature is present it reports what was really collected and paid, as shares of the month's GDP
     for flow, key in (("flow_income_tax", "gov_income_tax"), ("flow_sales_tax", "gov_gst"), ("flow_support", "gov_welfare")):
         if key in row: row[flow] = row[key] * row["gdp"] / level

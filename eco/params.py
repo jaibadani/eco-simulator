@@ -31,6 +31,8 @@ class Params:
     home_margin: float = 0.025     # GUESS
     personal_margin: float = 0.09  # GUESS
     firm_margin: float = 0.03      # GUESS
+    slow_loans: float = 0.0        # share of firm loans that follow banks' own cost of funds (MCLR), not the repo rate
+    slow_pass: float = 0.31        # part of a repo change that reaches those loans
     deposit_share: float = 0.5     # GUESS: deposit rate as a share of repo
     floating_share: float = 0.6    # GUESS: home loans whose rate follows the repo rate
     rate_lag: int = 3              # GUESS: months before a repo change reaches floating loans
@@ -344,6 +346,21 @@ class Params:
     late_fintech: float = 1.5      # same, small app loans
     late_jobless: float = 3.0      # GUESS: and in homes where someone is out of work
     large_exposure: float = 0.0    # most a bank may lend one firm, share of its capital; 0 = no limit
+    # --- step 17 (docs/reports/step-17-mechanisms.md). Defaults change nothing. ---
+    home_total: float = 0.0        # all building and tools households buy, with and without loans, share of GDP; then home_build is only the start
+    loan_tools: float = 0.0        # share of new personal loan money that goes into a farm, a small business or tools, not into shopping
+    save_tilt: float = 0.0         # how much faster saving and building rise than spare income, 0 = in step with it
+    firm_loan_months: float = 48.0 # GUESS: time in which firms repay a loan
+    state_partners: float = 0.0    # rupees that state companies build with borrowed money for each rupee of extra public works
+    crowd_in: float = 0.0          # extra capital private firms want, in rupees, per rupee of extra public works in place
+    foreign_share: float = 0.0     # share of companies' dividends that goes to owners abroad
+    foreign_control: float = 0.0   # share of companies run from abroad: profit they keep here is saving by foreigners
+    world_prices: float = 0.0      # % change in world prices of imports other than oil when world demand changes 1%
+    gulf_pay: float = 0.0          # % more money sent home by workers abroad, in the long run, when oil costs 1% more
+    gulf_goods: float = 0.0        # % more exports, in the long run, when oil costs 1% more, because oil countries buy more
+    gulf_pay_months: float = 24.0  # months until the money sent home has followed the oil price
+    gulf_months: float = 24.0      # GUESS: months until purchases by oil countries have followed the oil price
+    past: bool = False             # the calm world lives through 2020 to 2024: lockdown and the published deficits (eco/past.py)
     product_tax: float = 0.0       # taxes on goods besides GST: fuel, alcohol, customs, share of final sales
     # --- feature/validation (sources in docs/features/validation.md) ---
     pass_through: float = 1.0      # share of a repo change that reaches the rate on new household loans; PUBLISHED: 0.64 to 0.74

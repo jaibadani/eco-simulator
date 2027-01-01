@@ -11,7 +11,7 @@ from . import households  # hook: households
 from . import policy
 from . import external  # hook: external
 from . import finance                                   # hook: finance
-from . import growth  # hook: growth
+from . import growth, past  # hook: growth
 
 
 def emi(balance, yearly_rate, months):
@@ -236,6 +236,7 @@ class World:
         self.pol.calm = True  # hook: policy
         for m in range(months):
             self.clock = m >= months - ageing
+            if p.past: past.month(self, months - m)
             r = self.step()
             if m >= months - 24: continue                   # last two years: hands off
             pull = 1 / (1 + m / 60)                         # big nudges first, then smaller ones
@@ -283,7 +284,7 @@ class World:
                 self.home_rate = self.home_rate + move * (self.floating & (self.t - self.home_made > p.rate_lag))
                 self.pers_rate = self.pers_rate + move * (self.pers_floating & (self.t - self.pers_made > p.rate_lag))
             else: self.home_rate = np.where(self.floating, late + p.home_margin, self.home_rate)
-        firm_rate = (late if "firms" in channels else old) + p.firm_margin
+        firm_rate = (growth.firm_base(p, late) if "firms" in channels else old) + p.firm_margin
         lend_repo = repo if "credit" in channels else old
         if p.pass_through != 1: lend_repo = old + p.pass_through * (lend_repo - old)  # hook: validation
         money_repo = repo if "money" in channels else old
@@ -431,8 +432,10 @@ class World:
         target = target * self.thrift  # hook: growth
         if p.save_target != 1 or p.rate_saving: target = households.savings_target(self, target, money_repo)  # hook: households
         put_away, build = growth.set_aside(self, needs, new_home)  # hook: growth
+        tools = p.loan_tools * new_pers if p.loan_tools else 0.0  # hook: growth: loans for a farm or a small business
         usual = self.income + self.mpc * (income - self.income) - paid_emi - put_away - build
-        spend = usual + (self.dep - new_home - new_pers - new_fin - target) / 24 + new_pers + new_fin
+        spend = usual + (self.dep - new_home - new_pers - new_fin - target) / 24 + new_pers - tools + new_fin
+        build = build + tools
         if p.finance: spend = finance.extra_spending(self, spend)    # hook: finance
         cash = self.dep - new_home - build
         spend = np.clip(spend, np.minimum(needs, cash), cash)
@@ -457,12 +460,14 @@ class World:
         cost_now = firm_rate - p.inflation_trend + p.wear
         cost_ref = old + p.firm_margin - p.inflation_trend + p.wear
         wanted = p.capital_months * self.sales_slow * (cost_now / cost_ref) ** -p.invest_reaction
+        if p.crowd_in and self.pol.infra: wanted = wanted * growth.crowd_in(self, wanted, level)  # hook: growth
         if self.chain: wanted = self.chain.wanted(self, wanted)  # hook: firms
         if p.finance: wanted = wanted * finance.invest_boost(self)               # hook: finance
         buy = np.maximum((wear + p.growth / 12) * self.capital + (wanted - self.capital) / p.invest_months, 0) * level * (1 + p.markup)
         borrow = p.invest_loan_share * buy * supply[self.f_bank]
         borrow = borrow * scale  # hook: policy
         own = np.minimum(buy * (1 - p.invest_loan_share), 0.5 * self.f_dep)
+        if p.state_partners and self.pol.works: borrow = borrow + growth.state_companies(self)  # hook: growth
         invest = borrow + own
         self.f_loan += borrow; self.f_dep += borrow
         public, state = growth.public_building(self, trend, public)  # hook: growth
@@ -528,11 +533,12 @@ class World:
         taxed = profit - wear * self.capital * level * (1 + p.markup) if p.tax_wear else profit
         ptax = np.minimum(p.profit_tax * np.maximum(taxed, 0), self.f_dep)
         self.pay_f(-ptax); self.gov_cash += ptax.sum()
-        repay = np.minimum(self.f_loan / 48, 0.5 * self.f_dep)
+        repay = np.minimum(self.f_loan / p.firm_loan_months, 0.5 * self.f_dep)
         self.f_dep -= repay; self.f_loan -= repay
         dividend = np.maximum(self.f_dep - 2 * bill - (self.chain.debts() if self.chain else 0), 0) * 0.3  # hook: firms
         self.pay_f(-dividend)
-        top_up = np.maximum(3 * bill - self.f_loan, 0) / 48 * supply[self.f_bank]
+        if p.foreign_share: self.pay_f(external.foreign_dividends(self, dividend))  # hook: external
+        top_up = np.maximum(3 * bill - self.f_loan, 0) / p.firm_loan_months * supply[self.f_bank]
         self.f_loan += top_up; self.f_dep += top_up         # keeps working-capital debt in line
         change = u_price < (self.chain.reprice(self) if self.chain else p.reprice)  # hook: firms
         gap = np.clip(self.stock / np.maximum(p.stock_months * self.sales, 1), 0.5, 1.5) - 1
@@ -563,7 +569,7 @@ class World:
         surplus = np.maximum(self.equity - p.capital_start * self.rwa(), 0) / 2
         if p.finance: surplus = finance.bank_payout(self)   # hook: finance
         self.equity -= surplus; self.reserve -= surplus
-        out = dividend.sum() + surplus.sum() + (self._close_fintech_month(firm_rate) if p.fintech else 0)
+        out = dividend.sum() * (1 - p.foreign_share) + surplus.sum() + (self._close_fintech_month(firm_rate) if p.fintech else 0)
         div = self.owner * out
         self.pay_h(div); self._last_other = self._last_other + div
         policy.month_end(self, div, bond_rate)  # hook: policy
@@ -627,7 +633,7 @@ class World:
         for i in range(10):
             row[f"missed_g{i + 1}"] = n_missed[i]; row[f"borrowers_g{i + 1}"] = n_has[i]
         if p.people: households.record(self, row, income, got + informal, missed, has, informal.sum() + own_work.sum(), level)  # hook: households
-        growth.record(self, row, dict(eat=(got + informal).sum(), built=(own_work + built).sum(), homes=(new_home * s_home).sum(), firms=(invest * s_invest).sum(), state=state * s_invest, gdp=gdp, bill=bill.sum(), earned=earned.sum(), product_tax=vat.sum(), dividends=out, profit_tax=ptax.sum(), kept=(profit - ptax - dividend).sum()))  # hook: growth
+        growth.record(self, row, dict(eat=(got + informal).sum(), built=(own_work + built).sum(), homes=(new_home * s_home).sum(), firms=(invest * s_invest).sum(), state=state * s_invest, gdp=gdp, bill=bill.sum(), earned=earned.sum(), product_tax=vat.sum(), dividends=out, profit_tax=ptax.sum(), kept=(profit - ptax - dividend).sum() * (1 - p.foreign_control)))  # hook: growth
         self.history.append(row)
         self.t += 1
         return row

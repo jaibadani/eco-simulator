@@ -51,6 +51,7 @@ def set_aside(w, needs, new_home):
     p = w.p
     if not (p.home_build or p.outside_debt): return 0.0, np.zeros(w.H)
     x = spare(w, needs)
+    if p.save_tilt: each = w.income / w.size; x = x * (each / (each @ w.size / w.size.sum())) ** p.save_tilt
     # people short of savings build less, those with plenty build more
     calm = np.clip(w.dep / np.maximum(w.buffer * w.income * w.thrift, 1), 0, 1.5)
     room = np.maximum(w.dep - new_home - needs, 0)
@@ -92,7 +93,9 @@ def tune(w, r, pull):
         if not hasattr(w, "size0"): w.size0, w.size_now = (w.home_mult, w.pers_mult), 1.0
         w.size_now = float(np.clip(w.size_now * size, 0.3, 3))
         w.home_mult, w.pers_mult = (m0 * w.size_now for m0 in w.size0)
-    if p.home_build: w.build_pace *= 1 + 2 * k * np.clip(p.home_build * m / max(x["built"], 1) - 1, -0.5, 0.5)
+    if p.home_build:
+        goal, got = (p.home_total, x["built"] + x["homes"]) if p.home_total else (p.home_build, x["built"])
+        w.build_pace *= 1 + 2 * k * np.clip(goal * m / max(got, 1) - 1, -0.5, 0.5)
     if p.outside_debt:
         gap = p.outside_debt * 12 * m / max(w.pol.outside.sum(), 1) - 1
         w.put_pace = float(np.clip(w.put_pace * (1 + 6 * k * np.clip(gap, -0.5, 0.5)), 0.001, 0.5))
@@ -149,3 +152,25 @@ def record(w, row, parts):
                share_firms=parts["firms"] / g, share_homes=(parts["built"] + parts["homes"]) / g, share_state=parts["state"] / g,
                share_wages=parts["bill"] / g, share_self=parts["earned"] / g, share_product_tax=parts["product_tax"] / g,
                share_dividends=parts["dividends"] / g, firm_saving=parts["kept"] / g, outside_savings=w.pol.outside.sum() / (12 * w.gdp_smooth))
+
+
+STATE_SECTORS = (2, 5)                                      # energy; trade and transport: power, oil, railways, ports
+
+
+def state_companies(w):
+    """State companies build along with the government and borrow for it. Returns rupees per firm."""
+    size = w.sales * w.price
+    if w.chain: size = size * np.isin(w.f_sector, STATE_SECTORS) * w.chain.alive
+    return w.p.state_partners * w.pol.works * size / max(size.sum(), 1)
+
+
+def crowd_in(w, wanted, level):
+    """New roads and power make private machines worth more, so firms want more of them. Returns a factor."""
+    need = w.chain.need() if w.chain else 1.0
+    worth = (wanted * need).sum() * level * (1 + w.p.markup)
+    return 1 + w.p.crowd_in * w.pol.infra * 12 * w.gdp_smooth / max(worth, 1)
+
+
+def firm_base(p, late):
+    """The rate that firm loans are built on. Older loans follow banks' own cost of funds, which moves less than the repo rate."""
+    return late - p.slow_loans * (1 - p.slow_pass) * (late - p.repo)

@@ -31,7 +31,7 @@ def setup(w):
         ill=np.zeros(H, np.int8), immune=np.zeros(H, bool), started=False, away=np.zeros(H), infected=0.0,
         lock=0.0, lost=None, keep=1.0, flow=0.0, account=0.0, firm_cost=0.0, food_extra=0.0, food_import=0.0,
         real_fix=0.0, exports=0.0, imports=0.0, orders=0.0, outflow=0.0, pressure=0.0, gdp_fix=0.0,
-        eaten=None, crop=1.0, crop_part=0.0)
+        eaten=None, crop=1.0, crop_part=0.0, gulf=0.0, gulf_wages=0.0, world_price=1.0, paid_abroad=0.0)
 
 
 def _timed(w, name, months):
@@ -64,7 +64,8 @@ def begin(w, repo):
     # what dearer oil and imports add to firms' prices
     e = np.exp(x.rupee)
     x.oil = max(1 + p.oil_price, 0.05) * e
-    x.buy = e * (1 + p.import_tariff)                       # rupee price of other imports
+    x.world_price = 1 + p.world_prices * p.world_demand     # raw materials are cheaper when the world buys less
+    x.buy = e * (1 + p.import_tariff) * x.world_price       # rupee price of other imports
     x.cost = 1 + p.oil_pass * p.oil_share * (x.oil - 1) + p.import_pass * (p.import_share - p.oil_share) * (x.buy - 1)
 
     # food
@@ -159,8 +160,10 @@ def orders(w, block):
     p, x = w.p, w.x
     m = w.gdp_smooth
     cheaper = x.volume_rupee - np.log(x.cost) - np.log1p(p.foreign_tariff)
-    x.export_volume = (max(1 + p.world_demand, 0.05) ** p.world_elasticity) * np.exp(p.export_elasticity * cheaper)
-    x.import_volume = x.demand * np.exp(-p.import_elasticity * (x.volume_rupee + np.log1p(p.import_tariff)))
+    x.gulf += (np.log(max(1 + p.oil_price, 0.05)) - x.gulf) / p.gulf_months     # oil countries hire and buy more, with a delay
+    x.gulf_wages += (np.log(max(1 + p.oil_price, 0.05)) - x.gulf_wages) / p.gulf_pay_months
+    x.export_volume = (max(1 + p.world_demand, 0.05) ** p.world_elasticity) * np.exp(p.export_elasticity * cheaper + p.gulf_goods * x.gulf)
+    x.import_volume = x.demand * np.exp(-p.import_elasticity * (x.volume_rupee + np.log1p(p.import_tariff) + np.log(x.world_price)))
     other = (p.import_share - p.oil_share) * m
     x.sold = p.export_share * m * (x.export_volume - 1)
     x.swap = other * (1 - x.import_volume)
@@ -217,8 +220,8 @@ def payments(w, served, fill):
     oil_bill = p.oil_share * m * (x.oil ** (1 - p.oil_elasticity) * x.demand - 1)
     swapped = x.swap * served
     volume = 1 - swapped / (other * m)                      # what was not found at home is still imported
-    abroad = other * m * (volume * e - 1)
-    tariff = other * m * volume * e * p.import_tariff
+    abroad = other * m * (volume * e * x.world_price - 1)
+    tariff = other * m * volume * e * x.world_price * p.import_tariff
     windfall = p.export_share * m * x.export_volume * (np.exp(p.export_dollar * x.rupee) - 1)
     refined = p.oil_export_share * m * (x.oil / e - 1)      # refineries sell some of the oil on, at the new price
     windfall += refined
@@ -246,8 +249,9 @@ def settle(w, rate):
     """Remittances, then every rupee that crossed the border finds its other side. Before banks' own interest."""
     p, x = w.p, w.x
     m = w.gdp_smooth
-    if p.remittances:
-        sent = p.remittance_share * m * p.remittances * x.abroad
+    more = p.remittances + p.gulf_pay * x.gulf_wages
+    if more:
+        sent = p.remittance_share * m * more * x.abroad
         sent = np.maximum(sent, -np.minimum(w.dep, 0.5 * w.income))
         w.pay_h(sent); w._last_other = w._last_other + sent; x.flow += sent.sum()
     x.account = x.flow / m
@@ -275,3 +279,12 @@ def row(w, made):
         exports=x.exports / gdp, imports=x.imports / gdp, current_account=p.current_account + x.account,
         rupee=float(np.exp(x.rupee)), fx_reserves=p.fx_reserves + w.rb_fx / (12 * w.gdp_smooth),
         foreign_debt=-w.nfa.sum() / (12 * w.gdp_smooth), food_price=x.food, infected=x.infected)
+
+
+def foreign_dividends(w, dividends):
+    """Owners abroad get their part of company dividends. In the calm world the same amount comes back as new
+    foreign investment in companies, so money crosses the border both ways and only the ownership changes.
+    Returns what each firm gets back."""
+    back = w.p.foreign_share * dividends
+    w.x.paid_abroad = back.sum()
+    return back
