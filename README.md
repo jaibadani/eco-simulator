@@ -12,50 +12,51 @@ Each change is made in a copy of a calm world. Both worlds then live through the
 
 | Change | Output | Prices | Unemployment, points | Households missing an EMI |
 | --- | --- | --- | --- | --- |
-| Repo rate 7.5% | -0.7% (±0.1) | -0.6% (±0.1) | +0.5 (±0.1) | +6.0% (±0.6) |
-| Repo rate 9.5% | -1.3% (±0.2) | -1.1% (±0.1) | +0.9 (±0.1) | +12.6% (±0.8) |
-| GST up 3 points | -1.2% (±0.1) | +0.3% (±0.1) | +0.4 (±0.1) | +3.3% (±0.4) |
-| Public spending up 1% of GDP | +1.4% (±0.1) | +1.0% (±0.1) | -0.7 (±0.0) | -5.7% (±0.4) |
-| Basic income Rs 500 a month | +7.9% (±0.1) | +3.4% (±0.1) | -2.0 (±0.1) | -34.6% (±0.7) |
-| Oil 50% dearer | -1.1% (±0.1) | +0.7% (±0.1) | +0.2 (±0.0) | +2.2% (±0.4) |
-| Farm output down 20% | -4.5% (±0.2) | +10.2% (±0.5) | +0.5 (±0.1) | +4.2% (±0.7) |
-| Tariffs on our exports up 25 points | -5.2% (±0.2) | -3.0% (±0.1) | +2.5 (±0.1) | +21.5% (±1.0) |
-| Rupee pushed 10% weaker | +1.9% (±0.1) | +1.9% (±0.1) | -1.2 (±0.1) | -8.1% (±0.5) |
-| Home loans capped at 60% of the price | -2.2% (±0.2) | -1.2% (±0.1) | +1.0 (±0.1) | +10.0% (±0.8) |
-| One bank fails | -2.0% (±0.4) | -1.0% (±0.4) | +0.7 (±0.2) | +6.1% (±1.2) |
+| Repo rate 7.5% | -0.7% (±0.1) | -0.7% (±0.0) | +0.5 (±0.0) | +6.0% (±0.5) |
+| Repo rate 9.5% | -1.4% (±0.1) | -1.2% (±0.1) | +1.0 (±0.1) | +12.3% (±0.6) |
+| GST up 3 points | -1.2% (±0.1) | +0.4% (±0.0) | +0.4 (±0.0) | +3.1% (±0.5) |
+| Public spending up 1% of GDP | +1.4% (±0.1) | +1.0% (±0.1) | -0.8 (±0.0) | -5.2% (±0.4) |
+| Basic income Rs 500 a month | +7.5% (±0.1) | +3.5% (±0.1) | -2.0 (±0.0) | -30.5% (±0.5) |
+| Oil 50% dearer | -0.4% (±0.1) | +1.0% (±0.1) | +0.1 (±0.0) | -1.1% (±0.4) |
+| Farm output down 20% | -5.2% (±0.2) | +10.5% (±0.5) | +0.7 (±0.0) | +5.0% (±0.7) |
+| Tariffs on our exports up 25 points | -5.2% (±0.1) | -3.0% (±0.1) | +2.6 (±0.0) | +19.4% (±0.7) |
+| Rupee pushed 10% weaker | +1.7% (±0.1) | +2.0% (±0.1) | -1.2 (±0.0) | -6.8% (±0.4) |
+| Home loans capped at 60% of the price | -1.8% (±0.1) | -1.0% (±0.1) | +0.9 (±0.0) | +7.6% (±0.5) |
+| One bank fails | -2.4% (±0.4) | -1.2% (±0.2) | +1.0 (±0.2) | +6.9% (±1.4) |
 
 ![What each change does](results/full_levers.png)
 
-All 28 changes, for three years: [results/full_levers.csv](results/full_levers.csv). The parts are described in [step 14](docs/reports/step-14-full-economy.md), the latest changes in [step 16](docs/reports/step-16-reactions.md). **Do not trust the size of the basic income effect.** Cash support now fits the published range in its first year, but near the top, and I found no study of the second year.
+All 28 changes, for three years: [results/full_levers.csv](results/full_levers.csv). The parts are described in [step 14](docs/reports/step-14-full-economy.md), the latest changes in [step 17](docs/reports/step-17-mechanisms.md). **Do not trust the size of the basic income effect after the first year.** I found no study of the second year.
 
-**Treat the ranges as a little too narrow.** The website runs the same changes in other worlds, with fintech lenders switched on. Clear effects agree in direction and rough size, but 79 of 420 matching figures differ by more than both ranges allow, where about 20 would be expected. Small effects can change with the set of worlds.
+**Treat the ranges as a little too narrow.** The website runs the same changes in other worlds, with fintech lenders switched on. Clear effects agree in direction and rough size, but 37 of 420 matching figures differ by more than both ranges allow, where about 20 would be expected. Small effects can change with the set of worlds.
 
 **Does size matter?** Not much. In version 2, one world of 10 million citizens gave 9.8% more households missing an EMI at a 9.5% repo rate. The 24 small worlds ranged from 6.4% to 11.0%. I have not repeated this since growth was added.
 
 ## Does it look like India?
 
-Partly, and better than before. Of 21 checks that were not used for tuning, 14 are inside the published range in 48 worlds, up from 10. The website uses another 24 worlds and gets 13. [All 39 checks and their sources](docs/features/validation.md).
+On the figures I worked with, mostly. Of 20 checks that were neither tuned to nor typed in, 19 are inside the published range in 48 worlds. The last version had 14 of 21. The website uses another 24 worlds and gets 19 of 20 too. [All 39 checks and their sources](docs/features/validation.md).
 
-**It guesses badly on figures it has never seen.** I locked away 11 published figures before the last changes and 4 more later. Each set was scored once: 1 of 11 and 1 of 4 were in range. [Why, and what still misses](docs/reports/step-16-reactions.md).
+**It guesses badly on figures it has never seen.** I locked away 7 published figures before the last changes and scored them once: 2 were in range. Earlier sets gave 1 of 11 and 1 of 4. [Why, and what still misses](docs/reports/step-17-mechanisms.md).
 
 | | Eco | Published | Kind |
 | --- | --- | --- | --- |
-| Household spending, share of GDP | 58.3% | 51.0 to 62.4 | Tuned |
-| Investment and new homes, share of GDP | 33.2% | 28.7 to 35.1 | Typed in |
-| Government spending, share of GDP | 11.0% | 9.6 to 11.8 | Typed in |
-| Unemployment | 5.0% | 4.7 to 5.5 | Tuned |
-| Home loans 31 to 90 days late | 2.1% | 1.7 to 2.1 | Tuned |
+| Household spending, share of GDP | 58.5% | 51.0 to 62.4 | Tuned |
+| Investment and new homes, share of GDP | 34.1% | 28.7 to 35.1 | Typed in |
+| Government spending, share of GDP | 10.1% | 9.6 to 11.8 | Typed in |
+| Unemployment | 4.7% | 4.7 to 5.5 | Tuned |
+| Home loans 31 to 90 days late | 2.0% | 1.7 to 2.1 | Tuned |
 | Household net financial saving, share of GDP | 6.2% | 5.8 to 7.0 | Real test |
-| Bank deposits, share of GDP | 74.6% | 69.8 to 85.4 | Real test |
-| Income inequality (Gini, 0 to 100) | 40.2 | 39.5 to 52.8 | Real test |
-| Loans by banks and non-bank lenders, share of GDP | 72.3% | 66.8 to 81.6 | Real test |
-| Government debt, share of GDP | 67.8% | 73.7 to 90.0 | Real test |
+| Bank deposits, share of GDP | 84.7% | 69.8 to 85.4 | Real test |
+| Income inequality (Gini, 0 to 100) | 40.1 | 39.5 to 52.8 | Real test |
+| Loans by banks and non-bank lenders, share of GDP | 76.3% | 66.8 to 81.6 | Real test |
+| Government debt, share of GDP | 77.6% | 73.7 to 90.0 | Typed in: the pandemic's extra deficits |
 | Lowest yearly growth after a 1-point rate rise, points | -0.43 | -0.40 to -0.35 | Tuned |
-| Oil 10% dearer: prices in the first year, points | 0.29 | 0.20 to 0.40 | Real test |
-| Output per rupee of public building, first year | 0.77 | 1.63 to 3.27 | Real test |
-| Output per rupee of cash support, first year | 1.23 | 0.65 to 1.31 | Real test |
+| Oil 10% dearer: prices in the first year, points | 0.32 | 0.20 to 0.40 | Real test |
+| Output per rupee of public building, first year | 1.64 | 1.63 to 3.27 | Real test |
+| Inequality of household spending (Gini, 0 to 100) | 36.1 | 23.7 to 31.4 | Real test |
+| Output per rupee paid to all households, first year | 1.19 | 0.65 to 1.31 | Real test |
 
-**Fits:** the split of spending, saving, deposits, loans and income inequality, and what cash support, dearer oil (prices) and a weaker rupee do. **Does not fit:** what public building does, government debt, company saving, spending inequality, bank profits and how food prices spread.
+**Fits:** the split of spending, saving, deposits, loans and income, government debt, and what rate changes, oil, the rupee, world growth and public money do in their first year. **Does not fit:** spending inequality, what a lockdown does, the share of home loans in household debt, bank profits and how food prices spread.
 
 ## The first question, on the small version
 
