@@ -96,7 +96,7 @@ TARGETS = [
     Target("multiplier_services", "Output per rupee of other public spending, first year", "rupees", *third(0.99), "TEST", NIPFP, "in current rupees; the RBI study finds 0.37 for all day-to-day spending"),
     Target("multiplier_transfers", "Output per rupee paid to households, first year", "rupees", *third(0.98), "TEST", NIPFP, "in current rupees, spread over everyone, because the study counts pensions, subsidies and relief together"),
     Target("wages", "Employees' pay, share of GDP", "%", *near(33.2), "TUNED", NAS, "2024-25; sets the markup"),
-    Target("gov_debt", "Government debt, share of GDP", "%", *near(81.85), "TEST", DEBT, "centre and states, 2025-26 budget estimates"),
+    Target("gov_debt", "Government debt, share of GDP", "%", *near(81.85), "INPUT", DEBT, "centre and states, 2025-26 budget estimates; fits only because the pandemic's extra deficits are typed in (eco/past.py)"),
     Target("firm_saving", "Saving by companies, share of GDP", "%", *near(10.1), "TEST", NAS, "2024-25, non-financial companies"),
     Target("home_saving", "All saving by households, share of GDP", "%", *near(21.7), "TEST", NAS, "2024-25, money and buildings"),
     Target("spending_gini", "Inequality of household spending per person (Gini, 0 to 100)", "", 23.7, 31.4, "TEST", CONSUMER, "rural 2023-24 to urban 2022-23; all India is not given"),

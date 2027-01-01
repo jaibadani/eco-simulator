@@ -1,6 +1,6 @@
 # Validation: does Eco look and react like India?
 
-**Mostly, on the figures I worked with. Hardly, on figures it had never seen.** Of 21 checks I did not tune to, 20 are in range, up from 14 in step 16. But Eco got only 2 of 7 locked figures right, after 1 of 11 and 1 of 4 before. The story, and why one check still misses, is in [step 17](../reports/step-17-mechanisms.md).
+**Mostly, on the figures I worked with. Hardly, on figures it had never seen.** Of 20 checks I neither tuned to nor typed in, 19 are in range. Step 16 had 14 of 21. But Eco got only 2 of 7 locked figures right, after 1 of 11 and 1 of 4 before. The story, and why one check still misses, is in [step 17](../reports/step-17-mechanisms.md).
 
 INPUT = typed into the model. TUNED = a dial was turned to match it. Only TEST rows are evidence. Ranges are the spread between published figures, 10% either side of a single figure, or a third either side for effects of shocks and public money.
 
@@ -42,13 +42,13 @@ Bold is outside the range by more than the margin of error. Both columns: 48 wor
 | [Output per rupee of other public spending, first year](https://nipfp.org.in/media/documents/WP_2013_125.pdf), rupees | 0.66 to 1.32 | 1.09 | 1.11 | TEST |
 | [Output per rupee paid to households, first year](https://nipfp.org.in/media/documents/WP_2013_125.pdf), rupees | 0.65 to 1.31 | 1.21 | 1.19 | TEST |
 | [Employees' pay, share of GDP](https://static.pib.gov.in/WriteReadData/specificdocs/documents/2026/feb/doc2026227806401.pdf), % | 29.9 to 36.5 | 35.3 | 35.1 | TUNED |
-| [Government debt, share of GDP](https://www.rbi.org.in/Scripts/PublicationsView.aspx?id=24065), % | 73.7 to 90.0 | **68.1** | 77.6 | TEST |
+| [Government debt, share of GDP](https://www.rbi.org.in/Scripts/PublicationsView.aspx?id=24065), % | 73.7 to 90.0 | **68.1** | 77.6 | INPUT |
 | [Saving by companies, share of GDP](https://static.pib.gov.in/WriteReadData/specificdocs/documents/2026/feb/doc2026227806401.pdf), % | 9.1 to 11.1 | **13.1** | 10.8 | TEST |
 | [All saving by households, share of GDP](https://static.pib.gov.in/WriteReadData/specificdocs/documents/2026/feb/doc2026227806401.pdf), % | 19.5 to 23.9 | **19.2** | 20.5 | TEST |
 | [Inequality of household spending per person (Gini, 0 to 100)](https://www.mospi.gov.in/sites/default/files/press_release/HCES_Press_Note_2023-24_27122024_rev.pdf) | 23.7 to 31.4 | **41.4** | **36.1** | TEST |
 | [Quarter of lowest inflation](https://mpra.ub.uni-muenchen.de/70631/1/WP09250612FL.pdf) | 5.0 to 6.0 | **7.0** | 5.0 | TUNED |
 
-The effects of public money are measured in current rupees since step 17, as the study does. Measured the old way, public building gives 1.40 and misses, so 19 of 21 are in range. The quarter of lowest inflation was a TEST row in step 15 and is TUNED now. Government debt includes the published extra deficits of the pandemic, which are typed in.
+The effects of public money are measured in current rupees since step 17, as the study does. Measured the old way, public building gives 1.40 and misses, so 18 of 20 are in range. The quarter of lowest inflation was a TEST row in step 15 and is TUNED now. Government debt was a TEST row until step 16 and is INPUT now: it fits only because the pandemic's published extra deficits are typed in.
 
 The 22 figures that were locked away are in `eco/locked.py`, `eco/locked2.py` and `eco/locked3.py`, with their sources.
 

@@ -1,11 +1,11 @@
 # Step 17: the mechanisms that were missing
 
-**Finding: 20 of 21 real checks are now in range. Step 16 had 14. On the older list of 22 it is 21, one of them tuned.** The one that still misses is the inequality of household spending.
+**Finding: 19 of 20 real checks are now in range. Step 16 had 14 of 21. On the older list of 22 it is 21, but one of those is tuned and government debt is typed in, so those two are not evidence.** The one that still misses is the inequality of household spending.
 
 Three things to know before trusting that number:
 
-- **One comparison changed.** The study of public money works in current rupees, so Eco is now measured the same way. Measured the old way, public building still falls short (1.40, range 1.63 to 3.27) and the score is 19 of 21. Even the new way it passes only just, at 1.64.
-- **Government debt is partly typed in.** Eco now lives through the published extra deficits of the pandemic. The debt itself is not typed in, but a large part of the gain comes from that.
+- **One comparison changed.** The study of public money works in current rupees, so Eco is now measured the same way. Measured the old way, public building still falls short (1.40, range 1.63 to 3.27) and the score is 18 of 20. Even the new way it passes only just, at 1.64.
+- **Government debt no longer counts as a test.** Eco now lives through the published extra deficits of the pandemic. The debt itself is not typed in, but it fits only because they are. The list is one shorter for that reason.
 - **I could see these checks while working.** They decided which mechanisms I looked for. The blind test is the set of locked figures below.
 
 ## What is better
@@ -22,7 +22,7 @@ These are the checks that moved into or out of range. Bold is outside by more th
 | Oil 10% dearer: growth in the first year, points | -0.20 to -0.10 | **-0.27** | -0.19 |
 | World growth 1 point lower: inflation in the first year, points | -0.20 to -0.10 | **-0.10** | -0.14 |
 | Output per rupee of public building, first year, rupees | 1.63 to 3.27 | **0.90** | 1.64 |
-| Government debt, share of GDP, % | 73.7 to 90.0 | **68.1** | 77.6 |
+| Government debt, share of GDP, % (now typed in) | 73.7 to 90.0 | **68.1** | 77.6 |
 | Saving by companies, share of GDP, % | 9.1 to 11.1 | **13.1** | 10.8 |
 | All saving by households, share of GDP, % | 19.5 to 23.9 | **19.2** | 20.5 |
 | Quarter of lowest inflation (tuned) | 5.0 to 6.0 | **7.0** | 5.0 |
@@ -67,10 +67,12 @@ Studies of public building disagree. An RBI study finds 1.29, and S&P about 0.8 
 | --- | --- |
 | The rich save much more than the surveys say | About 35, and the middle class then saves too little |
 | Households take three smaller loans a year apart instead of one large one | 34.1, but rate changes then reached loans too fast and growth reacted too late, so I took it out |
+| Loans follow what borrowers say they use them for: [about half for everyday needs](https://cnbctv18.com/personal-finance/survey-medical-emergencies-top-reasons-for-personal-loans-in-india-ws-l-19827419.htm), spent bit by bit, and [a quarter for home repairs](https://timesofindia.indiatimes.com/business/india-business/holiday-loans-overtake-home-makeovers-as-top-driver-of-personal-borrowing/articleshow/123120995.cms) | 34.3, and bank deposits leave their range |
+| The same, and the rich save 40% to 42% of their income, inside the surveys' 37% to 47% | 32.2 to 32.4. The middle fifth then saves 10% to 12%, published 17.6%, and public building or investment slips out of range |
 | Leaving out the richest 1%, whom surveys rarely reach | 34.9 |
 | A corrected published figure | None found. The [World Bank](https://openknowledge.worldbank.org/bitstreams/1a3697f8-bb80-4246-8773-a27c78080a44/download) says the survey figure may be too low because rich homes are missing, but gives no corrected one |
 
-The survey finds only about half of the spending in the national accounts. Eco matches the national accounts, so the two cannot both be right. Getting under 31.4 would mean typing in who spends what.
+The survey finds only about half of the spending in the national accounts. Eco matches the national accounts, so the two cannot both be right. The last idea comes close, but it fixes one published figure by breaking others. It also came after the locked figures were scored, so using it would have spoiled that test. I left it out. Getting under 31.4 would mean typing in who spends what.
 
 In the table above, the step 16 figure for world prices is just outside its range. Two tuned rows still miss: too many households have a loan (41%, published 22% to 35% in 2018), and growth falls slightly too much after a rate rise (-0.43, published -0.35 to -0.40).
 
@@ -100,7 +102,7 @@ These are the best leads for a next round. I changed nothing because of them.
 
 ## How honest is this?
 
-- Nothing was tuned to a row marked TEST. Mechanisms were kept or dropped while looking at the list, so 20 of 21 is a fit, not a forecast.
+- Nothing was tuned to a row marked TEST. Mechanisms were kept or dropped while looking at the list, so 19 of 20 is a fit, not a forecast.
 - No published range was changed.
 - The locked figures were not used to change anything.
 
