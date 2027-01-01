@@ -66,3 +66,7 @@ Eco's income check already uses the PRICE survey. Against that survey's own spen
 ## Correction
 
 Step 17 compared the middle fifth's saving with 17.6%. That published figure is for the middle 60%. In the live version the middle 60% save about 15.7%.
+
+## The official figure for the whole country
+
+The official survey gives no figure for all India, so the range runs from rural to urban. Joining its rural and urban spending tables (with 31% to 35% of people in cities, my assumption) gives 31.6 to 32.0 for 2022-23 and 29.0 to 29.3 for 2023-24. The same tables reproduce its rural and urban figures. Eco's 36.0 would miss that too, so the target is unchanged.
