@@ -12,6 +12,7 @@ mixes are run to measure how far off the page is when it adds separate effects t
     --check       only read the lever files and report mistakes
 """
 import argparse, base64, csv, glob, hashlib, json, os, pickle, time
+os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")       # worlds already run side by side; more threads only get in each other's way
 from concurrent.futures import ProcessPoolExecutor
 from dataclasses import fields
 import numpy as np
