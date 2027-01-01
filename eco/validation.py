@@ -15,7 +15,7 @@ from dataclasses import dataclass, fields
 import numpy as np
 from .params import Params
 from .full import AGEING, FULL, MONTHS
-from .growth import trend_now
+from .growth import firm_base, trend_now
 from .world import World
 
 MOSPI, RBI = "https://www.mospi.gov.in/uploads/", "https://www.rbi.org.in/scripts/"
@@ -92,9 +92,9 @@ TARGETS = [
     Target("rupee_inflation", "Rupee 5% weaker: inflation in the first year", "points", *third(0.35), "TEST", MPR),
     Target("world_growth", "World growth 1 point lower: growth in the first year", "points", *third(-0.30), "TEST", MPR),
     Target("world_inflation", "World growth 1 point lower: inflation in the first year", "points", *third(-0.15), "TEST", MPR),
-    Target("multiplier_works", "Output per rupee of public building, first year", "rupees", *third(2.45), "TEST", NIPFP, "an RBI study finds 1.29: " + MULT),
-    Target("multiplier_services", "Output per rupee of other public spending, first year", "rupees", *third(0.99), "TEST", NIPFP, "the RBI study finds 0.37 for all day-to-day spending"),
-    Target("multiplier_transfers", "Output per rupee paid to households, first year", "rupees", *third(0.98), "TEST", NIPFP),
+    Target("multiplier_works", "Output per rupee of public building, first year", "rupees", *third(2.45), "TEST", NIPFP, "in current rupees, as the study measures it; an RBI study finds 1.29: " + MULT),
+    Target("multiplier_services", "Output per rupee of other public spending, first year", "rupees", *third(0.99), "TEST", NIPFP, "in current rupees; the RBI study finds 0.37 for all day-to-day spending"),
+    Target("multiplier_transfers", "Output per rupee paid to households, first year", "rupees", *third(0.98), "TEST", NIPFP, "in current rupees, spread over everyone, because the study counts pensions, subsidies and relief together"),
     Target("wages", "Employees' pay, share of GDP", "%", *near(33.2), "TUNED", NAS, "2024-25; sets the markup"),
     Target("gov_debt", "Government debt, share of GDP", "%", *near(81.85), "TEST", DEBT, "centre and states, 2025-26 budget estimates"),
     Target("firm_saving", "Saving by companies, share of GDP", "%", *near(10.1), "TEST", NAS, "2024-25, non-financial companies"),
@@ -152,7 +152,7 @@ def share(x, weight, low, high):
 def loan_rate(w):
     """Average yearly rate on household and firm loans still being repaid."""
     p = w.p
-    firm = w.repo_path[max(len(w.repo_path) - 1 - p.rate_lag, 0)] + p.firm_margin
+    firm = firm_base(p, w.repo_path[max(len(w.repo_path) - 1 - p.rate_lag, 0)]) + p.firm_margin
     paid = (w.home * w.home_rate + w.pers * w.pers_rate).sum() + w.f_loan.sum() * firm
     return paid / ((w.home + w.pers).sum() + w.f_loan.sum())
 
@@ -229,11 +229,14 @@ def respond(base):
     poor = max(base.p.transfer_reach, 1e-9) * base.H
     gift = 0.02 * base.gdp_smooth / poor / trend_now(base)
     for name, levers in (("works", dict(public_works=0.02)), ("services", dict(extra_spending=0.02)),
-                         ("transfers", dict(transfer=base.p.transfer + gift))):
+                         ("transfers", dict(basic_income=gift * poor / base.size.sum())),
+                         ("poor", dict(transfer=base.p.transfer + gift))):
         w = base.branch()
         for k, v in levers.items(): setattr(w.p, k, v)
         b = [w.step() for _ in range(12)]
-        out["multiplier_" + name] = (mean(b, "output") / mean(a, "output") - 1) / 0.02
+        out["real_" + name] = (mean(b, "output") / mean(a, "output") - 1) / 0.02       # steps 15 and 16 were judged on this
+        money = lambda rows: np.mean([r["output"] * r["price"] for r in rows])
+        out["multiplier_" + name] = (money(b) / money(a) - 1) / 0.02
     return out
 
 
