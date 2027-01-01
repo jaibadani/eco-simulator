@@ -70,3 +70,23 @@ def test_older_firm_loans_follow_the_repo_rate_slowly(base):
     p = base.p
     assert growth.firm_base(p, p.repo) == p.repo
     assert np.isclose(growth.firm_base(p, p.repo - 0.0125), p.repo - 0.0125 * (1 - 0.291 * 0.69))
+
+
+# step 18: many small loans and family money (eco/kin.py)
+def test_small_loans_are_smaller_and_keep_the_books_straight():
+    from eco import full_world
+    big, small = (full_world(seed=1, citizens=20_000, loan_count=n) for n in (1, 14))
+    for w in (big, small):
+        for _ in range(3): w.step()
+        w.audit()
+    assert small.more_loans.max() > 0 and big.more_loans.max() == 0
+    assert np.percentile(small.pers[small.pers > 0] / small.trend, 90) < np.percentile(big.pers[big.pers > 0] / big.trend, 90)
+
+
+def test_family_money_goes_from_richer_to_poorer_and_none_is_lost(base):
+    w = run(base, 1, kin_givers=0.2, kin_getters=0.2, kin_gift=0.05)[0]
+    each = w.income / w.size
+    assert w.last_gift.max() > 0 and abs(w.last_gift.sum()) < 1e-6 * w.income.sum()
+    assert each[w.last_gift < 0].mean() > each[w.last_gift > 0].mean()
+    w.audit()
+    assert run(base, 1)[0].p.kin_givers == 0                                   # off by default: see the step 18 report

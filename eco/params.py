@@ -360,6 +360,13 @@ class Params:
     gulf_goods: float = 0.0        # % more exports, in the long run, when oil costs 1% more, because oil countries buy more
     gulf_pay_months: float = 24.0  # months until the money sent home has followed the oil price
     gulf_months: float = 24.0      # GUESS: months until purchases by oil countries have followed the oil price
+    # --- step 18 (docs/reports/step-18-families.md). Defaults change nothing. ---
+    loan_count: int = 1            # loans a borrower takes one after another, each this many times smaller; 1 = one big loan
+    loan_gap: float = 6.0          # average months between them
+    kin_givers: float = 0.0        # share of households that give money to relatives in a year; 0 = nobody does
+    kin_getters: float = 0.0       # share that get it
+    kin_gift: float = 0.0          # share of income that givers give
+    kin_size: int = 50             # GUESS: households in a family network
     past: bool = False             # the calm world lives through 2020 to 2024: lockdown and the published deficits (eco/past.py)
     product_tax: float = 0.0       # taxes on goods besides GST: fuel, alcohol, customs, share of final sales
     # --- feature/validation (sources in docs/features/validation.md) ---

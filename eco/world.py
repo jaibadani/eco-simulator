@@ -12,6 +12,7 @@ from . import policy
 from . import external  # hook: external
 from . import finance                                   # hook: finance
 from . import growth, past  # hook: growth
+from . import kin  # hook: kin
 
 
 def emi(balance, yearly_rate, months):
@@ -173,6 +174,7 @@ class World:
         external.setup(self)  # hook: external
         if p.finance: finance.start(self)                   # hook: finance
         growth.setup(self)  # hook: growth
+        kin.setup(self)  # hook: kin
         self.audit()
 
     # ------------------------------------------------------------- accounting
@@ -414,6 +416,14 @@ class World:
             new_home = finance.home_loans(self, new_home, wish, room / emi(1.0, r_home, p.home_term), self.chance_home * scale)
         new_pers = lend(u_pers, z_pers, self.pers, self.chance_pers, self.pers_mult, r_pers, p.personal_term,
                         room - emi(new_home, r_home, p.home_term))
+        step = 0.0
+        if p.loan_count > 1:                                # hook: kin: many small loans, not one large one
+            left = room - emi(new_home, r_home, p.home_term)
+            one = np.minimum(self.pers_mult * self.income * z_pers * emi(1.0, p.repo + (r_pers - lend_repo), p.personal_term) / emi(1.0, r_pers, p.personal_term) / p.loan_count,
+                             left / emi(1.0, r_pers, p.personal_term))
+            if p.finance: one = one * supply[self.h_bank]
+            step = kin.next_loans(self, fit, left, one * scale, r_pers)
+            new_pers = new_pers / p.loan_count; self.more_loans[new_pers > 0] = p.loan_count - 1
         new_home, new_pers = new_home * scale, new_pers * scale  # hook: policy
         for new, kind, rate, term in ((new_home, "home", r_home, p.home_term), (new_pers, "pers", r_pers, p.personal_term)):
             getattr(self, kind)[:] += new
@@ -421,6 +431,7 @@ class World:
             getattr(self, kind + "_rate")[new > 0] = rate
             getattr(self, kind + "_made")[new > 0] = self.t
         self.dep += new_home + new_pers
+        if p.loan_count > 1: new_pers = new_pers + step; self.dep += step
         lent = new_home + new_pers
         if p.finance: new_home = finance.buy_homes(self, new_home)               # hook: finance
         new_fin = self._lend_fintech(luck, fit | (self.income > 1.2 * plain) & (self.barred == 0) & ~missed,
@@ -430,10 +441,12 @@ class World:
         # 5c. spending: habit, part of any surprise income, and savings above the target
         target = np.where(paid_emi > 0, p.borrower_buffer, 1) * self.buffer * self.income * (1 + p.caution * (1 - self.confidence))
         target = target * self.thrift  # hook: growth
+        gave, got = kin.share(self)  # hook: kin
         if p.save_target != 1 or p.rate_saving: target = households.savings_target(self, target, money_repo)  # hook: households
         put_away, build = growth.set_aside(self, needs, new_home)  # hook: growth
         tools = p.loan_tools * new_pers if p.loan_tools else 0.0  # hook: growth: loans for a farm or a small business
         usual = self.income + self.mpc * (income - self.income) - paid_emi - put_away - build
+        if p.kin_givers: usual = usual + got - gave * (1 - np.clip((put_away + build) / np.maximum(self.income, 1), 0, 1))  # hook: kin: givers also save a little less
         spend = usual + (self.dep - new_home - new_pers - new_fin - target) / 24 + new_pers - tools + new_fin
         build = build + tools
         if p.finance: spend = finance.extra_spending(self, spend)    # hook: finance
