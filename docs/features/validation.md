@@ -52,7 +52,7 @@ The effects of public money are measured in current rupees since step 17, as the
 
 The 22 figures that were locked away are in `eco/locked.py`, `eco/locked2.py` and `eco/locked3.py`, with their sources.
 
-**Doubts.** The effects of public money come from one [NIPFP paper](https://nipfp.org.in/media/documents/WP_2013_125.pdf). The oil, rupee and world growth effects are the RBI's own scenarios, from its April 2025 report. Household surveys miss the richest homes, so the published spending inequality is probably too low.
+**Doubts.** The effects of public money come from one [NIPFP paper](https://nipfp.org.in/media/documents/WP_2013_125.pdf). The oil, rupee and world growth effects are the RBI's own scenarios, from its April 2025 report. Household surveys miss the richest homes, so the published spending inequality is probably too low. A second national survey, by PRICE, finds 32.5 to 46.2 and 35.7 in 2022-23 (docs/reports/step-18-families.md).
 
 ---
 

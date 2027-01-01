@@ -68,7 +68,7 @@ Studies of public building disagree. An RBI study finds 1.29, and S&P about 0.8 
 | The rich save much more than the surveys say | About 35, and the middle class then saves too little |
 | Households take three smaller loans a year apart instead of one large one | 34.1, but rate changes then reached loans too fast and growth reacted too late, so I took it out |
 | Loans follow what borrowers say they use them for: [about half for everyday needs](https://cnbctv18.com/personal-finance/survey-medical-emergencies-top-reasons-for-personal-loans-in-india-ws-l-19827419.htm), spent bit by bit, and [a quarter for home repairs](https://timesofindia.indiatimes.com/business/india-business/holiday-loans-overtake-home-makeovers-as-top-driver-of-personal-borrowing/articleshow/123120995.cms) | 34.3, and bank deposits leave their range |
-| The same, and the rich save 40% to 42% of their income, inside the surveys' 37% to 47% | 32.2 to 32.4. The middle fifth then saves 10% to 12%, published 17.6%, and public building or investment slips out of range |
+| The same, and the rich save 40% to 42% of their income, inside the surveys' 37% to 47% | 32.2 to 32.4. The middle fifth then saves 10% to 12% (corrected in step 18: the published 17.6% is for the middle 60%, not the middle fifth), and public building or investment slips out of range |
 | Leaving out the richest 1%, whom surveys rarely reach | 34.9 |
 | A corrected published figure | None found. The [World Bank](https://openknowledge.worldbank.org/bitstreams/1a3697f8-bb80-4246-8773-a27c78080a44/download) says the survey figure may be too low because rich homes are missing, but gives no corrected one |
 
