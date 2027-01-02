@@ -26,7 +26,7 @@ Each change is made in a copy of a calm world. Both worlds then live through the
 
 ![What each change does](results/full_levers.png)
 
-All 28 changes, for three years: [results/full_levers.csv](results/full_levers.csv). The parts are described in [step 14](docs/reports/step-14-full-economy.md), the latest changes in [step 17](docs/reports/step-17-mechanisms.md). **Do not trust the size of the basic income effect after the first year.** I found no study of the second year.
+All 28 changes, for three years: [results/full_levers.csv](results/full_levers.csv). The parts are described in [step 14](docs/reports/step-14-full-economy.md), the latest changes in [step 17](docs/reports/step-17-mechanisms.md) and [step 18](docs/reports/step-18-families.md). **Do not trust the size of the basic income effect after the first year.** I found no study of the second year.
 
 **Treat the ranges as a little too narrow.** The website runs the same changes in other worlds, with fintech lenders switched on. Clear effects agree in direction and rough size, but 37 of 420 matching figures differ by more than both ranges allow, where about 20 would be expected. Small effects can change with the set of worlds.
 
@@ -53,8 +53,11 @@ On the figures I worked with, mostly. Of 20 checks that were neither tuned to no
 | Lowest yearly growth after a 1-point rate rise, points | -0.43 | -0.40 to -0.35 | Tuned |
 | Oil 10% dearer: prices in the first year, points | 0.32 | 0.20 to 0.40 | Real test |
 | Output per rupee of public building, first year | 1.64 | 1.63 to 3.27 | Real test |
-| Inequality of household spending (Gini, 0 to 100) | 36.1 | 23.7 to 31.4 | Real test |
+| Inequality of household spending (Gini, 0 to 100), official survey | 36.1 | 23.7 to 31.4 | Real test, missed |
+| The same, PRICE survey | 36.1 | 32.5 to 46.2 | Not counted |
 | Output per rupee paid to all households, first year | 1.19 | 0.65 to 1.31 | Real test |
+
+**Two surveys disagree about spending.** The official one says Eco is too unequal. The PRICE survey, which the income check already uses, gives 35.7 for 2022-23 and agrees with Eco. I found it after seeing the miss, so it is shown but not counted. [What I tried, and why the official figure is out of reach](docs/reports/step-18-families.md).
 
 **Fits:** the split of spending, saving, deposits, loans and income, government debt, and what rate changes, oil, the rupee, world growth and public money do in their first year. **Does not fit:** spending inequality, what a lockdown does, the share of home loans in household debt, bank profits and how food prices spread.
 
@@ -143,6 +146,7 @@ print(b["unemployment"] - a["unemployment"])
 | `eco/world.py` | Who exists, what they own, and one simulated month |
 | `eco/full.py` | The full economy: every feature on, with the final values |
 | `eco/growth.py` | Growth, building, savings outside banks, late payments |
+| `eco/kin.py` | Family money and many small loans, off by default |
 | `eco/households.py`, `eco/firms.py`, `eco/finance.py`, `eco/policy.py`, `eco/external.py` | People and jobs, supply chains, banks and homes, government and RBI, the outside world |
 | `eco/full_experiment.py`, `eco/full_report.py` | What 28 big changes do, and the chart |
 | `eco/validation.py` | 39 checks against published figures |
@@ -167,7 +171,8 @@ Every month `audit()` checks every bank's books and the reserve bank's. A run st
 
 - **Growth is a fixed 5.5% per worker.** Investment does not make workers more productive, and nothing speeds growth up or slows it down.
 - A single world can drift a point or more either way over some years. Trust the averages over many worlds, not one run.
-- Cash support has too strong an effect, public building too weak. Dearer oil moves prices too little.
+- In the first year, public building is at the weak edge of the published range and cash support is near the strong edge.
+- Personal loans are far larger and rarer than in India, and families do not help each other with money. `eco/kin.py` can add both, but it is off because the whole did not get more accurate.
 - Self-employed people sell at the same price level as firms, so output after a food price shock is hard to read. Use `cpi` for prices that people pay. `price` covers firms' goods only.
 - Home prices recover from a crash faster than I would expect.
 - About 5% of firms close each year. A published figure for Indian manufacturing is 3.1%.
